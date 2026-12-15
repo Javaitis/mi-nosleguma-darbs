@@ -3,7 +3,7 @@
 Noslēguma darbs kursā **„Mākslīgā intelekta pamati (MI programmatūras izstrādē)”**.
 Autors: Ivars Javaitis.
 
-> **Statuss:** tēmas pieteikums (K1). Kods vēl nav izstrādāts.
+> **Statuss:** prasības precizētas ([prasibas.md](prasibas.md)). Kods vēl nav izstrādāts.
 
 ## Problēma
 
