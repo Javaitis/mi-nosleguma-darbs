@@ -46,6 +46,14 @@ Piemērs: atklāts konkurss ar iesniegšanas termiņu 18.12.2026, sūdzība IUB
 | `main.py` | komandrinda |
 | `testi.py` | testi ar `assert` (bez tīkla, ar saglabātiem datiem) |
 
+## Testu palaišana
+
+```bash
+python -m unittest discover -s testi -v
+```
+
+Izstrādes plāns: [izstrades_plans.md](izstrades_plans.md).
+
 ## Izstrādes secība
 
 1. Atklāts konkurss, sūdzības termiņš
