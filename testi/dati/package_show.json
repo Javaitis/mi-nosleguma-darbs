@@ -1,0 +1,62 @@
+{
+ "success": true,
+ "result": {
+  "resources": [
+   {
+    "id": "d3f8737c-8395-4fab-8ef1-8f05a359b612",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2016.csv",
+    "datastore_active": false
+   },
+   {
+    "id": "1325a615-0bdf-4333-8e91-30f209892f61",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2017.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "51dcbd26-379e-4c62-b51a-e8a230881773",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2018.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "f381ac66-f96c-41a6-a51d-fc5898ebcb06",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2019.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "e6038531-e12d-4bc7-8357-89e37d7de476",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2020.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "6bd2e287-c494-4ddc-9525-802d88872edc",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2021.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "b8927a5d-1274-4262-bccc-16d21abcf4a3",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2023.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "0c4d15c4-cf59-4239-ba76-de4bbf48d824",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2022.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "d7204b7f-0767-472e-b1c7-b85816992885",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2024.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "42739f4f-d625-46a7-9668-ef2e0376e421",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2025.csv",
+    "datastore_active": true
+   },
+   {
+    "id": "f2a08974-d59a-4d83-92f2-4194cb2bd97d",
+    "name": "EIS_E_IEPIRKUMI_IZSLUDINATIE_2026.csv",
+    "datastore_active": true
+   }
+  ]
+ }
+}
