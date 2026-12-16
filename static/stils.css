@@ -48,19 +48,19 @@ time, td, .kad { font-variant-numeric: tabular-nums; }
 .pirma-diena .lapina { width: 7rem; border-radius: .75rem; }
 .pirma-diena .lapina span { font-size: 1rem; line-height: 2rem; }
 .pirma-diena .lapina b { font-size: 3.5rem; font-weight: 500; line-height: 5rem; }
-.pirma-diena h3 { font-size: 1.25rem; line-height: 1.4; margin-bottom: .5rem; }
-.pirma-diena li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0 1rem; padding: .25rem 0; }
+.pirma-diena li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0 1rem; padding: .25rem 0; }
 .pirma-diena li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nakamas-dienas li { display: grid; grid-template-columns: 6rem 1fr; gap: 0 1rem; padding: .5rem 0; border-bottom: 1px solid var(--linija); color: var(--klusais); font-size: .875rem; line-height: 1.25rem; }
-.nakamas-dienas li:first-child { padding-top: 0; }
-.nakamas-dienas time { grid-row: span 2; color: var(--teksts); font-size: 1rem; }
+.tuvakie h3 { font-size: 1.25rem; line-height: 1.4; margin-bottom: .5rem; }
+.nakamas-dienas time { grid-row: span 3; color: var(--teksts); font-size: 1rem; }
+.nakamas-dienas li span { grid-column: 2; }
 .nakamas-dienas time + span { color: var(--teksts); }
 
 .visi-termini { margin-top: 1.5rem; }
 .visi-termini summary { cursor: pointer; color: var(--saite); width: fit-content; }
 .visi-termini h3 { margin: 1.5rem 0 .5rem; padding-bottom: .25rem; border-bottom: 1px solid var(--linija); }
 .visi-termini h3 span { color: var(--klusais); font-weight: 400; font-size: .875rem; }
-.visi-termini li { display: grid; grid-template-columns: 6.5rem 1fr; column-gap: 1rem; padding: .25rem 0; }
+.visi-termini li { display: grid; grid-template-columns: 9.5rem 1fr; column-gap: 1rem; padding: .25rem 0; }
 .visi-termini li a, .visi-termini li small { grid-column: 2; overflow-wrap: anywhere; }
 .visi-termini li .veids { grid-row: span 2; }
 

@@ -1,8 +1,8 @@
 {% extends "pamats.html" %}
 {% from "_datuma_lapa.html" import datuma_lapa %}
 {% block saturs %}
-<h1>Līdz kuram datumam jautāt un sūdzēties</h1>
-<p class="ievads">EIS publicē tikai piedāvājumu iesniegšanas termiņu. Šeit no tā izrēķināta pēdējā diena sūdzībai IUB un ieteicamā pēdējā diena jautājumam pasūtītājam.</p>
+<h1>Nepalaid garām iepirkuma termiņus</h1>
+<p class="ievads">EIS publicē tikai piedāvājumu iesniegšanas termiņu. Ja iepirkums tevi interesē, šeit redzi, līdz kurai dienai vari uzdot jautājumu pasūtītājam un, ja tas ir nepieciešams, iesniegt sūdzību IUB.</p>
 
 {% if not q and not procedura %}
 <section aria-labelledby="tuvakie">
@@ -17,22 +17,27 @@
         <h3>{{ diena|atlicis|capitalize }} beidzas {{ tuvakas_dienas_termini|length|skaits('termiņš', 'termiņi') }}</h3>
         <ul>
           {% for t in tuvakas_dienas_termini[:8] %}
-          <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums' }}</span>
+          <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzības termiņš' if t.veids == 'sudziba' else 'Jautājumu termiņš' }}</span>
             <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a></li>
           {% endfor %}
         </ul>
       </div>
     </div>
     {% if dienas|length > 1 %}
+    <div>
+    <h3>Nākamie termiņi</h3>
     <ol class="nakamas-dienas">
       {% for d, grupa in dienas[1:6] %}
       {% set sudzibas = grupa|selectattr('veids', 'equalto', 'sudziba')|list|length %}
       {% set jautajumi = grupa|length - sudzibas %}
       <li><time datetime="{{ d.isoformat() }}">{{ d|datums }}</time>
         <span>{{ d|nedelas_diena }}</span>
-        <span>{% if sudzibas %}{{ sudzibas|skaits('sūdzība', 'sūdzības') }}{% endif %}{% if sudzibas and jautajumi %}, {% endif %}{% if jautajumi %}{{ jautajumi|skaits('jautājums', 'jautājumi') }}{% endif %}</span></li>
+        {% if jautajumi %}<span>Jautājumu termiņš {{ jautajumi|skaits('iepirkumam', 'iepirkumiem') }}</span>{% endif %}
+        {% if sudzibas %}<span>Sūdzības termiņš {{ sudzibas|skaits('iepirkumam', 'iepirkumiem') }}</span>{% endif %}
+      </li>
       {% endfor %}
     </ol>
+    </div>
     {% endif %}
   </div>
   <details class="visi-termini">
@@ -41,7 +46,7 @@
     <h3>{{ diena|datums }} <span>{{ diena|nedelas_diena }}, {{ diena|atlicis }}</span></h3>
     <ul>
       {% for t in grupa %}
-      <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums' }}</span>
+      <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzības termiņš' if t.veids == 'sudziba' else 'Jautājumu termiņš' }}</span>
         <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a>
         <small>EIS {{ t.iepirkums.eis_id }} · {{ t.iepirkums.pasutitajs }}</small></li>
       {% endfor %}
