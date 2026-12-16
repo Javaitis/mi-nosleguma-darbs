@@ -1,0 +1,17 @@
+{% extends "pamats.html" %}
+{% block nosaukums %}Pieteikties{% endblock %}
+{% block saturs %}
+<h1>Pieteikties</h1>
+{% if ieslegta %}
+<p class="ievads">Pieteikšanās vajadzīga tikai datu maiņai. Termiņus var skatīt bez konta.</p>
+<form class="forma saura" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_zime() }}">
+  {% if kluda %}<p class="kluda" role="alert">{{ kluda }}</p>{% endif %}
+  <div class="lauks"><label for="lietotajs">Lietotājvārds</label><input id="lietotajs" name="lietotajs" autocomplete="username" required autofocus></div>
+  <div class="lauks"><label for="parole">Parole</label><input id="parole" name="parole" type="password" autocomplete="current-password" required></div>
+  <button>Pieteikties</button>
+</form>
+{% else %}
+<p>Datu maiņa pašlaik ir izslēgta: serverī nav iestatīta parole. Termiņus var skatīt bez konta.</p>
+{% endif %}
+{% endblock %}

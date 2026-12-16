@@ -1,10 +1,16 @@
-"""Tīmekļa lapa: iepirkumu saraksts un viena iepirkuma termiņi."""
+"""Tīmekļa lapa: iepirkumu saraksts, viena iepirkuma termiņi, forma datu maiņai."""
+import os
+import secrets
 from datetime import date
 
-from flask import Flask, g, render_template, request
+from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from sqlalchemy.exc import IntegrityError
 
-from datubaze import Sesija, izveidot_tabulas, pieslegt
-from noteikumi import SUDZIBAS
+import pieteiksanas
+from datubaze import Iepirkums, Sesija, izveidot_tabulas, pieslegt
+from eis import EisKluda, http_ielade, iegut_id, iegut_iepirkumu
+from noteikumi import SUDZIBAS, neatbalsta_iemesls
+from parbaude import parbaudit_labojumu
 from vaicajumi import atrast_iepirkumu, meklet, sodiena, tuvakie_termini
 
 TUVAKAS_DIENAS = 14
@@ -23,11 +29,17 @@ def cik_atlicis(diena: date, no: date) -> str:
     return f"pēc {dienas} {'dienas' if vienskaitlis else 'dienām'}"
 
 
-def izveidot_lietotni(dzinejs=None, sodien=sodiena) -> Flask:
-    """`dzinejs` un `sodien` testos tiek aizstāti ar testa datubāzi un fiksētu datumu."""
+def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask:
+    """Testos `dzinejs`, `sodien` un `ielade` aizstāj ar testa datubāzi, datumu un datiem."""
     app = Flask(__name__, template_folder="veidnes")
+    app.config.update(
+        SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
+        SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+        MAX_CONTENT_LENGTH=64 * 1024)
     dzinejs = dzinejs or pieslegt()
     izveidot_tabulas(dzinejs)
+
+    app.before_request(pieteiksanas.parbaudit_csrf)
 
     @app.before_request
     def atvert_sesiju():
@@ -41,7 +53,8 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena) -> Flask:
 
     @app.after_request
     def drosibas_galvenes(atbilde):
-        atbilde.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
+        atbilde.headers["Content-Security-Policy"] = (
+            "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
         atbilde.headers["X-Content-Type-Options"] = "nosniff"
         atbilde.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         return atbilde
@@ -53,7 +66,14 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena) -> Flask:
 
     @app.context_processor
     def kopigie_dati():
-        return {"sodien": sodien(), "proceduras": list(SUDZIBAS)}
+        return {"sodien": sodien(), "proceduras": list(SUDZIBAS),
+                "pieteicies": session.get("pieteicies", False), "csrf_zime": pieteiksanas.csrf_zime}
+
+    def iepirkums_vai_404(eis_id: int) -> Iepirkums:
+        atrastais = atrast_iepirkumu(g.sesija, eis_id)
+        if atrastais is None:
+            abort(404, f"Sarakstā nav iepirkuma ar EIS ID {eis_id}.")
+        return atrastais
 
     @app.get("/")
     def saraksts():
@@ -70,20 +90,116 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena) -> Flask:
 
     @app.get("/iepirkums/<int:eis_id>")
     def iepirkums(eis_id: int):
-        atrastais = atrast_iepirkumu(g.sesija, eis_id)
-        if atrastais is None:
-            return render_template("kluda.html", virsraksts="Iepirkums nav atrasts",
-                                   teksts=f"Sarakstā nav iepirkuma ar EIS ID {eis_id}."), 404
+        atrastais = iepirkums_vai_404(eis_id)
         return render_template("iepirkums.html", i=atrastais,
                                termini=sorted(atrastais.termini, key=lambda t: t.datums))
 
+    def pievienot_no_eis(ievade: str, saisinats: bool) -> Iepirkums:
+        """Nolasa iepirkumu no atvērtajiem datiem un saglabā; kļūdas gadījumā EisKluda ar iemeslu."""
+        if atrast_iepirkumu(g.sesija, iegut_id(ievade)):
+            raise EisKluda("Šis iepirkums jau ir sarakstā.")
+        try:
+            dati = iegut_iepirkumu(ievade, ielade)
+        except (OSError, ValueError):  # nav savienojuma vai atbilde nav JSON
+            raise EisKluda("Neizdevās savienoties ar data.gov.lv. Pamēģini pēc brīža.") from None
+        iemesls = neatbalsta_iemesls(dati.likums, dati.procedura)
+        if iemesls:
+            raise EisKluda(iemesls)
+        jauns = Iepirkums(
+            eis_id=dati.id, id_numurs=dati.id_numurs, nosaukums=dati.nosaukums,
+            pasutitajs=dati.pasutitajs, procedura=dati.procedura, iesniegsanas_datums=dati.termins,
+            iesniegsanas_laiks=dati.termina_laiks[:5], saisinats=saisinats,
+            eis_saite=f"https://www.eis.gov.lv/EKEIS/Supplier/Procurement/{dati.id}")
+        jauns.parrekinat()
+        g.sesija.add(jauns)
+        try:
+            g.sesija.commit()
+        except IntegrityError:  # to pašu iepirkumu tajā pašā brīdī pievienoja cits pieprasījums
+            g.sesija.rollback()
+            raise EisKluda("Šis iepirkums jau ir sarakstā.") from None
+        if not dati.vienads_termins:
+            flash("Iepirkuma daļām ir atšķirīgi termiņi. Aprēķinā izmantots agrākais; pārbaudi EIS.")
+        return jauns
+
+    @app.route("/pievienot", methods=["GET", "POST"])
+    @pieteiksanas.vajag_pieteikties
+    def pievienot():
+        ievade, saisinats, kluda = "", False, None
+        if request.method == "POST":
+            ievade = request.form.get("saite", "").strip()
+            saisinats = request.form.get("saisinats") == "1"
+            try:
+                jauns = pievienot_no_eis(ievade, saisinats)
+            except EisKluda as k:
+                kluda = str(k)
+            else:
+                flash("Iepirkums pievienots, termiņi izrēķināti.")
+                return redirect(url_for("iepirkums", eis_id=jauns.eis_id))
+        return render_template("pievienot.html", ievade=ievade, saisinats=saisinats,
+                               kluda=kluda), 422 if kluda else 200
+
+    @app.route("/iepirkums/<int:eis_id>/labot", methods=["GET", "POST"])
+    @pieteiksanas.vajag_pieteikties
+    def labot(eis_id: int):
+        i = iepirkums_vai_404(eis_id)
+        vertibas = {"nosaukums": i.nosaukums, "pasutitajs": i.pasutitajs, "procedura": i.procedura,
+                    "iesniegsanas_datums": i.iesniegsanas_datums.isoformat(),
+                    "iesniegsanas_laiks": i.iesniegsanas_laiks, "saisinats": "1" if i.saisinats else ""}
+        kludas = {}
+        if request.method == "POST":
+            dati, kludas = parbaudit_labojumu(request.form, sodien())
+            if not kludas:
+                for lauks, vertiba in dati.items():
+                    setattr(i, lauks, vertiba)
+                i.parrekinat()
+                g.sesija.commit()
+                flash("Izmaiņas saglabātas, termiņi pārrēķināti.")
+                return redirect(url_for("iepirkums", eis_id=eis_id))
+            vertibas = request.form  # rāda ievadīto, lai nav jāraksta no jauna
+        return render_template("labot.html", i=i, v=vertibas, kludas=kludas), 422 if kludas else 200
+
+    @app.post("/iepirkums/<int:eis_id>/dzest")
+    @pieteiksanas.vajag_pieteikties
+    def dzest(eis_id: int):
+        i = iepirkums_vai_404(eis_id)
+        g.sesija.delete(i)
+        g.sesija.commit()
+        flash(f"Iepirkums {eis_id} un tā termiņi izdzēsti.")
+        return redirect(url_for("saraksts"))
+
+    @app.route("/pieteikties", methods=["GET", "POST"])
+    def pieteikties():
+        kluda = None
+        if request.method == "POST":
+            adrese = request.remote_addr or ""
+            if pieteiksanas.pieteikt(request.form.get("lietotajs", ""), request.form.get("parole", ""), adrese):
+                return redirect(session.pop("talak", None) or url_for("saraksts"))
+            kluda = ("Pārāk daudz mēģinājumu. Pamēģini pēc 15 minūtēm." if pieteiksanas.blokets(adrese)
+                     else "Lietotājvārds vai parole nav pareiza.")
+        return render_template("pieteikties.html", kluda=kluda,
+                               ieslegta=pieteiksanas.ieslegta()), 401 if kluda else 200
+
+    @app.post("/iziet")
+    def iziet():
+        session.clear()
+        return redirect(url_for("saraksts"))
+
     @app.errorhandler(404)
-    def nav_lapas(_kluda):
-        return render_template("kluda.html", virsraksts="Lapa nav atrasta",
-                               teksts="Šādas adreses nav. Pārbaudi saiti vai atver sarakstu."), 404
+    def nav_atrasts(kluda):
+        savs = str(kluda.description).startswith("Sarakstā nav")
+        return render_template(
+            "kluda.html", virsraksts="Iepirkums nav atrasts" if savs else "Lapa nav atrasta",
+            teksts=kluda.description if savs else "Šādas adreses nav. Pārbaudi saiti vai atver sarakstu."), 404
+
+    @app.errorhandler(400)
+    def novecojusi_forma(_kluda):
+        return render_template("kluda.html", virsraksts="Forma ir novecojusi",
+                               teksts="Dati nav saglabāti. Atver formu no jauna un pamēģini vēlreiz."), 400
 
     return app
 
 
 if __name__ == "__main__":
-    izveidot_lietotni().run(host="127.0.0.1", port=5000)
+    lietotne = izveidot_lietotni()
+    lietotne.config["SESSION_COOKIE_SECURE"] = False  # datorā lapa darbojas ar http
+    lietotne.run(host="127.0.0.1", port=5000)

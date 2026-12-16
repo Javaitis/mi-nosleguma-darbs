@@ -10,6 +10,7 @@
   <div><dt>Identifikācijas Nr.</dt><dd>{{ i.id_numurs }}</dd></div>
   <div><dt>EIS</dt><dd><a href="{{ i.eis_saite }}" rel="noopener">{{ i.eis_id }}</a></dd></div>
 </dl>
+{% if pieteicies %}<p><a class="poga" href="{{ url_for('labot', eis_id=i.eis_id) }}">Labot</a></p>{% endif %}
 
 {% if i.redakcijas_bridinajums %}<p class="bridinajums">{{ i.redakcijas_bridinajums }}</p>{% endif %}
 
