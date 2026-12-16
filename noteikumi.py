@@ -16,6 +16,7 @@ class Sudziba:
     dienas: int
     darbdienas: bool  # True – skaita darbdienas, False – kalendāra dienas
     norma: str
+    piezime: str = ""
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,10 @@ class Noteikumi:
 _SUDZIBA_ATKLATS = Sudziba(7, False, "PIL 68. panta trešās daļas 1. punkts")
 # 2. punkts: prasības atlases dokumentos, skaita no pieteikumu termiņa;
 # 3. punkts: prasības uzaicinājumā, skaita no piedāvājumu termiņa. Dienu skaits vienāds.
-_SUDZIBA_DIVPOSMU = Sudziba(4, True, "PIL 68. panta trešās daļas 2. un 3. punkts")
+_SUDZIBA_DIVPOSMU = Sudziba(
+    4, True, "PIL 68. panta trešās daļas 2. un 3. punkts",
+    piezime="Ja sūdzas par atlases prasībām, termiņu skaita no pieteikumu, nevis piedāvājumu "
+            "iesniegšanas termiņa.")
 
 SUDZIBAS = {
     "Atklāts konkurss": _SUDZIBA_ATKLATS,
