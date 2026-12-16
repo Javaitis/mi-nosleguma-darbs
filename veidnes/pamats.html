@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block nosaukums %}Iepirkumu termiņi{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='ikona.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='stils.css') }}">
+</head>
+<body>
+<header class="galva">
+  <div class="platums">
+    <a class="zime" href="{{ url_for('saraksts') }}">Iepirkumu termiņi</a>
+    <span class="sodien">Šodien {{ sodien|datums }}, {{ sodien|nedelas_diena }}</span>
+  </div>
+</header>
+<main class="platums">
+{% block saturs %}{% endblock %}
+</main>
+<footer class="platums kaja">
+  <p>Aprēķins ir informatīvs un nav juridisks atzinums. Termiņus pārbaudi iepirkuma dokumentos un likuma aktuālajā redakcijā.</p>
+  <p>Iepirkumu dati: <a href="https://data.gov.lv/dati/lv/dataset/izsludinato-iepirkumu-datu-grupa">data.gov.lv, „Izsludinātie iepirkumi”</a> (CC0).
+     Noteikumi: <a href="https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums">Publisko iepirkumu likums</a>.</p>
+</footer>
+</body>
+</html>

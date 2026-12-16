@@ -40,7 +40,7 @@ class Iepirkums(Pamats):
 
     def parrekinat(self) -> None:
         """Izrēķina termiņus no pašreizējiem datiem; jāizsauc pēc katras datu maiņas."""
-        esosie = {t.veids: t for t in self.termini}
+        esosie = self.pec_veida
         for a in aprekinat(PIL, self.procedura, self.iesniegsanas_datums, bool(self.saisinats)):
             termins = esosie.get(a.veids)
             if termins is None:
@@ -50,6 +50,10 @@ class Iepirkums(Pamats):
             termins.norma = a.norma
             termins.pamatojums = a.pamatojums
             termins.bridinajums = a.bridinajums
+
+    @property
+    def pec_veida(self) -> dict[str, "IepirkumaTermins"]:
+        return {t.veids: t for t in self.termini}
 
     @property
     def redakcijas_bridinajums(self) -> str | None:

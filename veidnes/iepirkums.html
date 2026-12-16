@@ -1,0 +1,39 @@
+{% extends "pamats.html" %}
+{% from "_datuma_lapa.html" import datuma_lapa %}
+{% block nosaukums %}{{ i.nosaukums|truncate(60) }} – iepirkumu termiņi{% endblock %}
+{% block saturs %}
+<p class="atpakal"><a href="{{ url_for('saraksts') }}">Visi iepirkumi</a></p>
+<h1>{{ i.nosaukums }}</h1>
+<dl class="dati">
+  <div><dt>Pasūtītājs</dt><dd>{{ i.pasutitajs }}</dd></div>
+  <div><dt>Procedūra</dt><dd>{{ i.procedura }}{% if i.saisinats %}, saīsināts termiņš{% endif %}</dd></div>
+  <div><dt>Identifikācijas Nr.</dt><dd>{{ i.id_numurs }}</dd></div>
+  <div><dt>EIS</dt><dd><a href="{{ i.eis_saite }}" rel="noopener">{{ i.eis_id }}</a></dd></div>
+</dl>
+
+{% if i.redakcijas_bridinajums %}<p class="bridinajums">{{ i.redakcijas_bridinajums }}</p>{% endif %}
+
+<h2>Termiņi</h2>
+<ol class="laiks">
+  {% for t in termini %}
+  <li class="{{ t.veids }}{{ ' beidzies' if t.datums < sodien }}">
+    {{ datuma_lapa(t.datums) }}
+    <div>
+      <h3>{{ t.nosaukums }}</h3>
+      <p class="kad"><strong>{{ t.datums|datums }}</strong> {{ t.datums|nedelas_diena }}, {{ t.datums|atlicis }}</p>
+      {% if t.bridinajums %}<p class="bridinajums">{{ t.bridinajums }}</p>{% endif %}
+      <p>{{ t.pamatojums }}</p>
+      <p class="norma">{{ t.norma }}</p>
+    </div>
+  </li>
+  {% endfor %}
+  <li class="iesniegsana{{ ' beidzies' if i.iesniegsanas_datums < sodien }}">
+    {{ datuma_lapa(i.iesniegsanas_datums) }}
+    <div>
+      <h3>Piedāvājumu iesniegšanas termiņš</h3>
+      <p class="kad"><strong>{{ i.iesniegsanas_datums|datums }}{% if i.iesniegsanas_laiks %} plkst. {{ i.iesniegsanas_laiks }}{% endif %}</strong> {{ i.iesniegsanas_datums|nedelas_diena }}, {{ i.iesniegsanas_datums|atlicis }}</p>
+      <p>No šī datuma izrēķināti pārējie termiņi.</p>
+    </div>
+  </li>
+</ol>
+{% endblock %}

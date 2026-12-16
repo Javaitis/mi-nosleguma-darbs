@@ -16,12 +16,6 @@ from urllib.request import Request, urlopen
 API = "https://data.gov.lv/dati/api/3/action/"
 DATU_KOPA = "izsludinato-iepirkumu-datu-grupa"
 
-ATBALSTITIE_LIKUMI = {
-    "Publisko iepirkumu likums",
-    "Sabiedrisko pakalpojumu sniedzēju iepirkumu likums",
-}
-NAV_PROCEDURA = {"Apspriede ar piegādātājiem", "Neregulēts iepirkums"}
-
 Ielade = Callable[[str], dict]
 
 
@@ -33,7 +27,7 @@ class EisKluda(Exception):
 class Dala:
     nr: str
     nosaukums: str
-    termins: date
+    termins: date | None
 
 
 @dataclass
@@ -95,6 +89,11 @@ def _skaitlis(vertiba) -> float | None:
         return None
 
 
+def _teksts(vertiba) -> str:
+    """Teksts bez liekām atstarpēm; datos pēdiņas ir divi apostrofi (''Nosaukums'')."""
+    return " ".join(str(vertiba or "").replace("''", '"').split())
+
+
 def apvienot(ieraksti: list[dict]) -> Iepirkums:
     """Apvieno iepirkuma daļu rindas vienā iepirkumā."""
     if not ieraksti:
@@ -102,15 +101,17 @@ def apvienot(ieraksti: list[dict]) -> Iepirkums:
     pirmais = ieraksti[0]
     dalas = [
         Dala(str(r.get("Iepirkuma_dalas_nr") or ""), r.get("Iepirkuma_dalas_nosaukums") or "",
-             _datums(r["Piedavajumu_iesniegsanas_datums"]))
+             _datums(r.get("Piedavajumu_iesniegsanas_datums")))
         for r in ieraksti
     ]
-    termini = {d.termins for d in dalas}
+    termini = {d.termins for d in dalas if d.termins}
+    if not termini:
+        raise EisKluda("Atvērtajos datos šim iepirkumam nav piedāvājumu iesniegšanas termiņa.")
     return Iepirkums(
         id=int(pirmais["Iepirkuma_ID"]),
-        nosaukums=pirmais.get("Iepirkuma_nosaukums") or "",
-        id_numurs=pirmais.get("Iepirkuma_identifikacijas_numurs") or "",
-        pasutitajs=pirmais.get("Pasutitaja_nosaukums") or "",
+        nosaukums=_teksts(pirmais.get("Iepirkuma_nosaukums")),
+        id_numurs=_teksts(pirmais.get("Iepirkuma_identifikacijas_numurs")),
+        pasutitajs=_teksts(pirmais.get("Pasutitaja_nosaukums")),
         likums=pirmais.get("Regulejosais_tiesibu_akts") or "",
         procedura=pirmais.get("Proceduras_veids") or "",
         izsludinats=_datums(pirmais.get("Iepirkuma_izsludinasanas_datums")),
@@ -121,18 +122,6 @@ def apvienot(ieraksti: list[dict]) -> Iepirkums:
         dalas=dalas,
         vienads_termins=len(termini) == 1,
     )
-
-
-def atbalsta_iemesls(iepirkums: Iepirkums) -> str | None:
-    """P7: iemesls, kāpēc termiņus neaprēķina, vai None, ja likums un procedūras veids der."""
-    if iepirkums.likums not in ATBALSTITIE_LIKUMI:
-        return (f"Iepirkums regulēts ar \"{iepirkums.likums}\". Programma aprēķina termiņus "
-                "tikai Publisko iepirkumu likuma un Sabiedrisko pakalpojumu sniedzēju "
-                "iepirkumu likuma iepirkumiem.")
-    if iepirkums.procedura in NAV_PROCEDURA:
-        return (f"\"{iepirkums.procedura}\" nav iepirkuma procedūra, kurai likums nosaka "
-                "jautājumu vai sūdzību termiņus.")
-    return None
 
 
 def _meklesanas_url(resursa_id: str, iepirkuma_id: int) -> str:

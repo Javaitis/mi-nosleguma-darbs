@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from eis import EisKluda, apvienot, atbalsta_iemesls, iegut_id, iegut_iepirkumu, resursi_pa_gadiem
+from eis import EisKluda, apvienot, iegut_id, iegut_iepirkumu, resursi_pa_gadiem
 
 DATI = Path(__file__).parent / "dati"
 
@@ -97,20 +97,27 @@ class TestApvienot(unittest.TestCase):
             apvienot([])
 
 
-class TestAtbalsts(unittest.TestCase):
-    def test_pil_atklats_konkurss_atbalstits(self):
-        self.assertIsNone(atbalsta_iemesls(apvienot(ieraksti(186942))))
+class TestTeksts(unittest.TestCase):
+    def test_pedinas_un_atstarpes(self):
+        rindas = copy.deepcopy(ieraksti(186942))
+        rindas[0]["Pasutitaja_nosaukums"] = " ''Rīgas  nami'', SIA "
+        self.assertEqual(apvienot(rindas).pasutitajs, '"Rīgas nami", SIA')
 
-    def test_spsil_atbalstits(self):
-        self.assertIsNone(atbalsta_iemesls(apvienot(ieraksti(125651))))
 
-    def test_adil_neatbalstits(self):
-        iemesls = atbalsta_iemesls(apvienot(ieraksti(147226)))
-        self.assertIn("Aizsardzības un drošības jomas iepirkumu likums", iemesls)
+class TestBezTermina(unittest.TestCase):
+    """Daļai iepirkumu atvērtajos datos nav iesniegšanas termiņa (atrasts 16.12.2026.)."""
 
-    def test_apspriede_neatbalstita(self):
-        iemesls = atbalsta_iemesls(apvienot(ieraksti(160182)))
-        self.assertIn("Apspriede ar piegādātājiem", iemesls)
+    def test_neviena_termina(self):
+        rindas = copy.deepcopy(ieraksti(186942))
+        for rinda in rindas:
+            rinda["Piedavajumu_iesniegsanas_datums"] = None
+        with self.assertRaisesRegex(EisKluda, "nav piedāvājumu iesniegšanas termiņa"):
+            apvienot(rindas)
+
+    def test_vienai_dalai_nav_termina(self):
+        rindas = copy.deepcopy(ieraksti(186942))
+        rindas[0]["Piedavajumu_iesniegsanas_datums"] = None
+        self.assertEqual(apvienot(rindas).termins, date(2026, 12, 18))
 
 
 class TestIegutIepirkumu(unittest.TestCase):

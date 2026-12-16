@@ -1,0 +1,69 @@
+{% extends "pamats.html" %}
+{% from "_datuma_lapa.html" import datuma_lapa %}
+{% block saturs %}
+<h1>Līdz kuram datumam jautāt un sūdzēties</h1>
+<p class="ievads">EIS publicē tikai piedāvājumu iesniegšanas termiņu. Šeit no tā izrēķināta pēdējā diena sūdzībai IUB un ieteicamā pēdējā diena jautājumam pasūtītājam.</p>
+
+{% if not q and not procedura %}
+<section aria-labelledby="tuvakie">
+  <h2 id="tuvakie">Tuvākajās {{ tuvakas_dienas }} dienās</h2>
+  {% if tuvakie %}
+  <ol class="tuvakie">
+    {% for t in tuvakie[:6] %}
+    <li class="{{ t.veids }}">
+      {{ datuma_lapa(t.datums) }}
+      <div>
+        <p class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums pasūtītājam' }} <span>{{ t.datums|atlicis }}</span></p>
+        <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if tuvakie|length > 6 %}<p class="piezime">Kopā šajā laikā beidzas {{ tuvakie|length }} termiņi; visi redzami sarakstā.</p>{% endif %}
+  {% else %}
+  <p>Šajā laikā nebeidzas neviens termiņš.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section aria-labelledby="visi">
+  <h2 id="visi">Iepirkumi</h2>
+  <form class="atlase" method="get" action="{{ url_for('saraksts') }}" role="search">
+    <label>Meklēt
+      <input type="search" name="q" value="{{ q }}" maxlength="200" placeholder="nosaukums, pasūtītājs vai EIS ID">
+    </label>
+    <label>Procedūra
+      <select name="procedura">
+        <option value="">Visas</option>
+        {% for p in proceduras %}<option{% if p == procedura %} selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <button>Meklēt</button>
+    {% if q or procedura %}<a href="{{ url_for('saraksts') }}">Rādīt visus</a>{% endif %}
+  </form>
+
+  {% if iepirkumi %}
+  <p class="piezime" role="status">Atrasti: {{ iepirkumi|length }}</p>
+  <table>
+    <thead><tr><th>Iepirkums</th><th>Jautājums līdz</th><th>Sūdzība līdz</th><th>Piedāvājums līdz</th></tr></thead>
+    <tbody>
+    {% for i in iepirkumi %}
+      <tr>
+        <td class="kas">
+          <a href="{{ url_for('iepirkums', eis_id=i.eis_id) }}">{{ i.nosaukums }}</a>
+          <small>{{ i.pasutitajs }} · {{ i.procedura }} · EIS {{ i.eis_id }}</small>
+        </td>
+        {% for virsraksts, d in (('Jautājums līdz', i.pec_veida.jautajums.datums), ('Sūdzība līdz', i.pec_veida.sudziba.datums), ('Piedāvājums līdz', i.iesniegsanas_datums)) %}
+        <td data-virsraksts="{{ virsraksts }}" class="{{ 'beidzies' if d < sodien }}">{{ d|datums }}<small>{{ d|atlicis }}</small></td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% elif not q and not procedura %}
+  <p>Sarakstā vēl nav neviena iepirkuma.</p>
+  {% else %}
+  <p role="status">Nekas nav atrasts. Pamēģini īsāku vārdu vai izvēlies visas procedūras.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "pamats.html" %}
+{% block nosaukums %}{{ virsraksts }}{% endblock %}
+{% block saturs %}
+<h1>{{ virsraksts }}</h1>
+<p>{{ teksts }}</p>
+<p><a href="{{ url_for('saraksts') }}">Atvērt iepirkumu sarakstu</a></p>
+{% endblock %}
