@@ -13,8 +13,8 @@
     <a class="zime" href="{{ url_for('saraksts') }}">Iepirkumu termiņi</a>
     <span class="sodien">Šodien {{ sodien|datums }}, {{ sodien|nedelas_diena }}</span>
     <nav aria-label="Konts">
+      {% if not pieteicies %}<a href="{{ url_for('pieteikties') }}">Pieteikties</a>{% else %}
       <a href="{{ url_for('pievienot') }}">Pievienot iepirkumu</a>
-      {% if pieteicies %}
       <form method="post" action="{{ url_for('iziet') }}">
         <input type="hidden" name="csrf" value="{{ csrf_zime() }}"><button class="ka-saite">Iziet</button>
       </form>

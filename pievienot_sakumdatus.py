@@ -24,6 +24,7 @@ def pievienot(sesija: Sesija) -> int:
             continue
         dati["iesniegsanas_datums"] = date.fromisoformat(dati["iesniegsanas_datums"])
         iepirkums = Iepirkums(**dati)
+        iepirkums.eis_termins = iepirkums.iesniegsana
         iepirkums.parrekinat()
         sesija.add(iepirkums)
         skaits += 1

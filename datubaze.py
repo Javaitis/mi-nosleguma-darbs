@@ -8,8 +8,8 @@ from datetime import date
 from sqlalchemy import Date, Engine, ForeignKey, String, Text, UniqueConstraint, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
-from aprekins import NOSAUKUMI, aprekinat, redakcijas_bridinajums
-from noteikumi import PIL
+from aprekins import ATZIMES, NOSAUKUMI, SUDZIBA, aprekinat, redakcijas_bridinajums
+from noteikumi import PIL, PIL_SAITE
 
 VIETEJA_DATUBAZE = "sqlite:///vietejie_dati.db"
 
@@ -33,6 +33,8 @@ class Iepirkums(Pamats):
     iesniegsanas_laiks: Mapped[str] = mapped_column(String(5), default="")
     saisinats: Mapped[bool] = mapped_column(default=False)
     eis_saite: Mapped[str] = mapped_column(String(300))
+    # Termiņš, kāds bija EIS datos ("2027-01-11 10:00"); pēc tā redz, vai datums labots ar roku
+    eis_termins: Mapped[str | None] = mapped_column(String(16), default=None)
 
     # Dzēšot iepirkumu, tiek dzēsti arī tā termiņi.
     termini: Mapped[list["IepirkumaTermins"]] = relationship(
@@ -56,6 +58,23 @@ class Iepirkums(Pamats):
         return {t.veids: t for t in self.termini}
 
     @property
+    def iesniegsana(self) -> str:
+        return f"{self.iesniegsanas_datums.isoformat()} {self.iesniegsanas_laiks or ''}".strip()
+
+    @property
+    def ir_labots(self) -> bool:
+        """Vai iesniegšanas termiņš atšķiras no EIS publicētā."""
+        return self.eis_termins is not None and self.eis_termins != self.iesniegsana
+
+    @property
+    def eis_termins_teksts(self) -> str:
+        """EIS publicētais termiņš latviski: "11.01.2027. plkst. 10:00"."""
+        datums, _, laiks = (self.eis_termins or "").partition(" ")
+        if not datums:
+            return ""
+        return f"{date.fromisoformat(datums):%d.%m.%Y}." + (f" plkst. {laiks}" if laiks else "")
+
+    @property
     def redakcijas_bridinajums(self) -> str | None:
         return redakcijas_bridinajums(self.iesniegsanas_datums)
 
@@ -77,6 +96,14 @@ class IepirkumaTermins(Pamats):
     @property
     def nosaukums(self) -> str:
         return NOSAUKUMI[self.veids]
+
+    @property
+    def atzime(self) -> str:
+        return ATZIMES[self.veids]
+
+    @property
+    def normas_saite(self) -> str:
+        return f"{PIL_SAITE}#{'p68' if self.veids == SUDZIBA else 'p36'}"
 
 
 def pieslegt(adrese: str | None = None) -> Engine:

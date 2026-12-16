@@ -4,24 +4,26 @@ Protokols: MCP "Streamable HTTP" bez sesijām – viens JSON-RPC pieprasījums, 
 Rīki datus tikai lasa: tie izsauc vienīgi funkcijas no vaicajumi.py.
 """
 from datetime import date, timedelta
+from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
 from aprekins import JAUTAJUMS, SUDZIBA
 from datubaze import Iepirkums
-from formats import NEDELAS_DIENAS, cik_atlicis
+from formats import NEDELAS_DIENAS, cik_atlicis, ir_beidzies
 from noteikumi import SUDZIBAS
 from vaicajumi import atrast_iepirkumu, meklet, tuvakie_termini
 
 PROTOKOLI = ("2025-11-25", "2025-06-18", "2025-03-26")
 RINDU_LIMITS = 50
 MAX_DIENAS = 365
-VEIDI = {SUDZIBA: "sūdzība IUB", JAUTAJUMS: "ieteicamais pēdējais jautājums pasūtītājam"}
+VEIDI = {SUDZIBA: "iesnieguma termiņš IUB par iepirkuma dokumentu prasībām (aprēķināts)",
+         JAUTAJUMS: "orientējošais datums jautājumiem pasūtītājam"}
 ATRUNA = "Aprēķins ir informatīvs un nav juridisks atzinums."
 
 NORADES = (
-    "Publisko iepirkumu termiņi no termini.savadigan.lv: līdz kuram datumam var iesniegt sūdzību IUB un "
-    "uzdot jautājumu pasūtītājam. Datumus nerēķini pats, ņem tos no rīkiem. Ja rīks neko neatrod, pasaki to."
+    "Publisko iepirkumu termiņi no termini.savadigan.lv: līdz kuram datumam var iesniegt iesniegumu "
+    "(sūdzību) IUB par iepirkuma dokumentu prasībām un kad ieteicams uzdot jautājumu pasūtītājam. Datumus nerēķini pats, ņem tos no rīkiem. Ja rīks neko neatrod, pasaki to."
 )
 TIKAI_LASA = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
 
@@ -50,8 +52,8 @@ RIKI = [
         "name": "iepirkuma_termini",
         "title": "Iepirkuma termiņi",
         "description": (
-            "Viena iepirkuma visi termiņi ar likuma normu un aprēķina pamatojumu: sūdzība IUB, pasūtītāja atbilde, "
-            "ieteicamais pēdējais jautājums, piedāvājumu iesniegšana. Lieto, kad jautā par konkrētu iepirkumu: līdz "
+            "Viena iepirkuma visi termiņi ar likuma normu un aprēķina pamatojumu: iesniegums (sūdzība) IUB, "
+            "pasūtītāja atbilde, orientējošais datums jautājumiem, piedāvājumu iesniegšana. Lieto, kad jautā par konkrētu iepirkumu: līdz "
             "kuram datumam var sūdzēties vai jautāt un kāpēc. Vajadzīgs EIS ID; ja tas nav zināms, vispirms lieto "
             "meklet_iepirkumu."),
         "inputSchema": {
@@ -67,7 +69,7 @@ RIKI = [
         "name": "tuvakie_termini",
         "title": "Tuvākie termiņi",
         "description": (
-            "Sūdzību un jautājumu termiņi, kas beidzas no šodienas līdz norādītajam dienu skaitam, agrākie pirmie. "
+            "Iesniegumu (sūdzību) IUB un jautājumu termiņi, kas beidzas no šodienas līdz norādītajam dienu skaitam, agrākie pirmie. "
             "Lieto, kad jautā, kas jāpaspēj drīzumā, šonedēļ vai tuvākajās dienās, par visiem iepirkumiem kopā."),
         "inputSchema": {
             "type": "object",
@@ -75,13 +77,18 @@ RIKI = [
                 "dienas": {"type": "integer", "minimum": 0, "maximum": MAX_DIENAS, "default": 14,
                            "description": "Cik dienas uz priekšu skatīties; 0 ir tikai šodiena"},
                 "veids": {"type": "string", "enum": list(VEIDI),
-                          "description": "Tikai sūdzību (sudziba) vai tikai jautājumu (jautajums) termiņi"},
+                          "description": "Tikai iesniegumu IUB (sudziba) vai tikai jautājumu (jautajums) termiņi"},
             },
             "additionalProperties": False,
         },
         "annotations": TIKAI_LASA,
     },
 ]
+
+
+class Tagad(NamedTuple):
+    diena: date
+    pulkstenis: str  # "09:05"
 
 
 class RikaKluda(ValueError):
@@ -110,59 +117,64 @@ def _izvele(vertiba, lauks: str, atlautie) -> str:
     return vertiba
 
 
-def _diena(diena: date, sodien: date) -> str:
-    return f"{diena:%d.%m.%Y}. ({NEDELAS_DIENAS[diena.weekday()]}, {cik_atlicis(diena, sodien)})"
+def _diena(diena: date, tagad: Tagad, laiks: str = "", pagajis: str = "termiņš beidzies") -> str:
+    plkst = f" plkst. {laiks}" if laiks else ""
+    atlicis = cik_atlicis(diena, tagad.diena, laiks, tagad.pulkstenis, pagajis)
+    return f"{diena:%d.%m.%Y}.{plkst} ({NEDELAS_DIENAS[diena.weekday()]}, {atlicis})"
 
 
-def _iesniegsana(i: Iepirkums, sodien: date) -> str:
-    laiks = f" plkst. {i.iesniegsanas_laiks}" if i.iesniegsanas_laiks else ""
-    return f"{_diena(i.iesniegsanas_datums, sodien)}{laiks}"
+def _iesniegsana(i: Iepirkums, tagad: Tagad) -> str:
+    return _diena(i.iesniegsanas_datums, tagad, i.iesniegsanas_laiks)
 
 
 def _saisinajums(skaits: int) -> list[str]:
     return [f"Parādīti pirmie {RINDU_LIMITS} no {skaits}. Precizē meklēšanu."] if skaits > RINDU_LIMITS else []
 
 
-def riks_meklet(p: dict, sesija: Session, sodien: date, _adrese: str) -> str:
+def riks_meklet(p: dict, sesija: Session, tagad: Tagad, _adrese: str) -> str:
     teksts = p.get("teksts") or ""
     if not isinstance(teksts, str):
         raise RikaKluda("Parametram teksts jābūt tekstam.")
     procedura = _izvele(p.get("procedura"), "procedura", list(SUDZIBAS))
     atrastie = meklet(sesija, teksts[:200], procedura)
     if p.get("tikai_aktualie"):
-        atrastie = [i for i in atrastie if i.iesniegsanas_datums >= sodien]
+        atrastie = [i for i in atrastie
+                    if not ir_beidzies(i.iesniegsanas_datums, tagad.diena, i.iesniegsanas_laiks, tagad.pulkstenis)]
     if not atrastie:
         return "Nekas nav atrasts: sarakstā nav iepirkuma, kas atbilst šiem nosacījumiem."
     rindas = [f"Atrasti iepirkumi: {len(atrastie)}."]
     rindas += [f"- EIS {i.eis_id}: {i.nosaukums} | {i.pasutitajs} | {i.procedura} | "
-               f"piedāvājumi līdz {_iesniegsana(i, sodien)}" for i in atrastie[:RINDU_LIMITS]]
+               f"piedāvājumi līdz {_iesniegsana(i, tagad)}" for i in atrastie[:RINDU_LIMITS]]
     return "\n".join(rindas + _saisinajums(len(atrastie)))
 
 
-def riks_termini(p: dict, sesija: Session, sodien: date, adrese: str) -> str:
+def riks_termini(p: dict, sesija: Session, tagad: Tagad, adrese: str) -> str:
     eis_id = _skaitlis(p.get("eis_id"), "eis_id", 1)
     i = atrast_iepirkumu(sesija, eis_id)
     if i is None:
         return f"Nekas nav atrasts: sarakstā nav iepirkuma ar EIS ID {eis_id}."
     rindas = [f"{i.nosaukums} (EIS {i.eis_id})", f"Pasūtītājs: {i.pasutitajs}. Procedūra: {i.procedura}.",
-              f"Piedāvājumu iesniegšanas termiņš: {_iesniegsana(i, sodien)}."]
+              f"Piedāvājumu iesniegšanas termiņš: {_iesniegsana(i, tagad)}. "
+              + (f"Labots ar roku; EIS datos bija {i.eis_termins_teksts}." if i.ir_labots else "Publicēts EIS.")]
     for t in i.termini:
-        rindas.append(f"- {t.nosaukums}: {_diena(t.datums, sodien)}. Norma: {t.norma}. Aprēķins: {t.pamatojums}"
+        pagajis = "orientējošais datums pagājis" if t.veids == JAUTAJUMS else "termiņš beidzies"
+        rindas.append(f"- {t.nosaukums}: {_diena(t.datums, tagad, pagajis=pagajis)}. {t.atzime}. "
+                      f"Norma: {t.norma}. Aprēķins: {t.pamatojums}"
                       + (f" Uzmanību: {t.bridinajums}" if t.bridinajums else ""))
     if i.redakcijas_bridinajums:
         rindas.append(f"Uzmanību: {i.redakcijas_bridinajums}")
     return "\n".join(rindas + [f"Lapa: {adrese}iepirkums/{i.eis_id}", ATRUNA])
 
 
-def riks_tuvakie(p: dict, sesija: Session, sodien: date, _adrese: str) -> str:
+def riks_tuvakie(p: dict, sesija: Session, tagad: Tagad, _adrese: str) -> str:
     dienas = _skaitlis(p.get("dienas", 14), "dienas", 0, MAX_DIENAS)
     veids = _izvele(p.get("veids"), "veids", list(VEIDI))
-    termini = [t for t in tuvakie_termini(sesija, sodien, dienas) if not veids or t.veids == veids]
-    periods = f"no {sodien:%d.%m.%Y}. līdz {sodien + timedelta(days=dienas):%d.%m.%Y}."
+    termini = [t for t in tuvakie_termini(sesija, tagad.diena, dienas) if not veids or t.veids == veids]
+    periods = f"no {tagad.diena:%d.%m.%Y}. līdz {tagad.diena + timedelta(days=dienas):%d.%m.%Y}."
     if not termini:
         return f"Nekas nav atrasts: {periods} nebeidzas neviens šāds termiņš."
     rindas = [f"Termiņi {periods} Kopā: {len(termini)}."]
-    rindas += [f"- {_diena(t.datums, sodien)}: {VEIDI[t.veids]} | EIS {t.iepirkums.eis_id}: "
+    rindas += [f"- {_diena(t.datums, tagad)}: {VEIDI[t.veids]} | EIS {t.iepirkums.eis_id}: "
                f"{t.iepirkums.nosaukums} | {t.iepirkums.pasutitajs}" for t in termini[:RINDU_LIMITS]]
     return "\n".join(rindas + _saisinajums(len(termini)) + [ATRUNA])
 
@@ -172,7 +184,7 @@ FUNKCIJAS = {"meklet_iepirkumu": riks_meklet, "iepirkuma_termini": riks_termini,
 
 # --- Protokols ----------------------------------------------------------------------------------
 
-def _izsaukt(parametri: dict, sesija: Session, sodien: date, adrese: str) -> dict:
+def _izsaukt(parametri: dict, sesija: Session, tagad: Tagad, adrese: str) -> dict:
     funkcija = FUNKCIJAS.get(parametri.get("name"))
     if funkcija is None:
         raise RpcKluda(-32602, "Nezināms rīks")
@@ -180,13 +192,13 @@ def _izsaukt(parametri: dict, sesija: Session, sodien: date, adrese: str) -> dic
     if not isinstance(argumenti, dict):
         raise RpcKluda(-32602, "Nederīgi rīka parametri")
     try:
-        teksts, kluda = funkcija(argumenti, sesija, sodien, adrese), False
+        teksts, kluda = funkcija(argumenti, sesija, tagad, adrese), False
     except RikaKluda as k:
         teksts, kluda = str(k), True
     return {"content": [{"type": "text", "text": teksts}], "isError": kluda}
 
 
-def _izpildit(metode: str, parametri: dict, sesija: Session, sodien: date, adrese: str) -> dict:
+def _izpildit(metode: str, parametri: dict, sesija: Session, tagad: Tagad, adrese: str) -> dict:
     if metode == "initialize":
         versija = parametri.get("protocolVersion")
         return {"protocolVersion": versija if versija in PROTOKOLI else PROTOKOLI[0],
@@ -198,11 +210,11 @@ def _izpildit(metode: str, parametri: dict, sesija: Session, sodien: date, adres
     if metode == "tools/list":
         return {"tools": RIKI}
     if metode == "tools/call":
-        return _izsaukt(parametri, sesija, sodien, adrese)
+        return _izsaukt(parametri, sesija, tagad, adrese)
     raise RpcKluda(-32601, "Nezināma metode")
 
 
-def apstradat(zina, sesija: Session, sodien: date, adrese: str) -> tuple[dict | None, int]:
+def apstradat(zina, sesija: Session, sodien: date, adrese: str, pulkstenis: str = "") -> tuple[dict | None, int]:
     """Apstrādā vienu JSON-RPC ziņojumu; atgriež (atbilde vai None, HTTP statuss)."""
     def kluda(id_, kods, teksts, statuss=200):
         return {"jsonrpc": "2.0", "id": id_, "error": {"code": kods, "message": teksts}}, statuss
@@ -217,7 +229,7 @@ def apstradat(zina, sesija: Session, sodien: date, adrese: str) -> tuple[dict | 
     if not isinstance(parametri, dict):
         return kluda(zina["id"], -32602, "Nederīgi parametri")
     try:
-        rezultats = _izpildit(zina["method"], parametri, sesija, sodien, adrese)
+        rezultats = _izpildit(zina["method"], parametri, sesija, Tagad(sodien, pulkstenis), adrese)
     except RpcKluda as k:
         return kluda(zina["id"], k.kods, str(k))
     return {"jsonrpc": "2.0", "id": zina["id"], "result": rezultats}, 200

@@ -1,24 +1,41 @@
 {% extends "pamats.html" %}
 {% from "_datuma_lapa.html" import datuma_lapa %}
 {% from "_eis.html" import eis_poga %}
+{% macro veids(t) %}<span class="veids">{{ 'Iesniegumam IUB' if t.veids == 'sudziba' else 'Jautājumiem' }}</span>{% endmacro %}
+{% macro atlikums(teksts, diena) %}<small{% if diena in (sodien, rit) and teksts in ('šodien', 'rīt') %} class="driz"{% endif %}>{{ teksts }}</small>{% endmacro %}
+{% block nosaukums %}Publisko iepirkumu termiņi{% endblock %}
 {% block saturs %}
-<h1>Nepalaid garām iepirkuma termiņus</h1>
-<p class="ievads">EIS publicē tikai piedāvājumu iesniegšanas termiņu. Ja iepirkums tevi interesē, šeit redzi, līdz kurai dienai vari uzdot jautājumu pasūtītājam un, ja tas ir nepieciešams, iesniegt sūdzību IUB.</p>
+<h1>Publisko iepirkumu termiņi</h1>
+<p class="ievads">Atrodi iepirkumu un vienuviet pārskati iesniegšanas termiņus, orientējošo datumu jautājumiem un iesnieguma termiņu IUB par iepirkuma dokumentu prasībām.</p>
+
+<form class="atlase" method="get" action="{{ url_for('saraksts') }}" role="search">
+  <label>Meklēt iepirkumu
+    <input type="search" name="q" value="{{ q }}" maxlength="300" aria-describedby="meklet-norade">
+  </label>
+  <label>Procedūra
+    <select name="procedura">
+      <option value="">Visas</option>
+      {% for p in proceduras %}<option{% if p == procedura %} selected{% endif %}>{{ p }}</option>{% endfor %}
+    </select>
+  </label>
+  <button>Meklēt</button>
+  <p class="piezime" id="meklet-norade">Nosaukums, pasūtītājs, iepirkuma numurs vai EIS saite</p>
+</form>
 
 {% if not q and not procedura %}
 <section aria-labelledby="tuvakie">
   <h2 id="tuvakie">Tuvākajās {{ tuvakas_dienas }} dienās</h2>
   {% if tuvakie %}
   {% set dienas = tuvakie|groupby('datums')|list %}
-  {% set diena, tuvakas_dienas_termini = dienas[0] %}
+  {% set diena, dienas_termini = dienas[0] %}
   <div class="tuvakie">
     <div class="pirma-diena">
       {{ datuma_lapa(diena) }}
       <div>
-        <h3>{{ diena|atlicis|capitalize }} beidzas {{ tuvakas_dienas_termini|length|skaits('termiņš', 'termiņi') }}</h3>
+        <h3>{{ diena|atlicis|capitalize }}: {{ dienas_termini|length|skaits('termiņš', 'termiņi') }}</h3>
         <ul>
-          {% for t in tuvakas_dienas_termini[:8] %}
-          <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzības termiņš' if t.veids == 'sudziba' else 'Jautājumu termiņš' }}</span>
+          {% for t in dienas_termini[:8] %}
+          <li class="{{ t.veids }}">{{ veids(t) }}
             <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a></li>
           {% endfor %}
         </ul>
@@ -29,25 +46,26 @@
     <h3>Nākamie termiņi</h3>
     <ol class="nakamas-dienas">
       {% for d, grupa in dienas[1:6] %}
-      {% set sudzibas = grupa|selectattr('veids', 'equalto', 'sudziba')|list|length %}
-      {% set jautajumi = grupa|length - sudzibas %}
+      {% set iesniegumi = grupa|selectattr('veids', 'equalto', 'sudziba')|list|length %}
+      {% set jautajumi = grupa|length - iesniegumi %}
       <li><time datetime="{{ d.isoformat() }}">{{ d|datums }}</time>
         <span>{{ d|nedelas_diena }}</span>
-        {% if jautajumi %}<span>Jautājumu termiņš {{ jautajumi|skaits('iepirkumam', 'iepirkumiem') }}</span>{% endif %}
-        {% if sudzibas %}<span>Sūdzības termiņš {{ sudzibas|skaits('iepirkumam', 'iepirkumiem') }}</span>{% endif %}
+        {% if jautajumi %}<span>Jautājumiem: {{ jautajumi|skaits('iepirkums', 'iepirkumi') }}</span>{% endif %}
+        {% if iesniegumi %}<span>Iesniegumam IUB: {{ iesniegumi|skaits('iepirkums', 'iepirkumi') }}</span>{% endif %}
       </li>
       {% endfor %}
     </ol>
     </div>
     {% endif %}
   </div>
+  <p class="piezime">Datumi jautājumiem ir orientējoši. Iesnieguma termiņi ir aprēķināti pēc likuma.</p>
   <details class="visi-termini">
-    <summary>Rādīt visus termiņus ({{ tuvakie|length }})</summary>
-    {% for diena, grupa in tuvakie|groupby('datums') %}
-    <h3>{{ diena|datums }} <span>{{ diena|nedelas_diena }}, {{ diena|atlicis }}</span></h3>
+    <summary>Rādīt visas {{ tuvakas_dienas }} dienas ({{ tuvakie|length|skaits('termiņš', 'termiņi') }})</summary>
+    {% for d, grupa in dienas %}
+    <h3>{{ d|datums }} <span>{{ d|nedelas_diena }}, {{ d|atlicis }}</span></h3>
     <ul>
       {% for t in grupa %}
-      <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzības termiņš' if t.veids == 'sudziba' else 'Jautājumu termiņš' }}</span>
+      <li class="{{ t.veids }}">{{ veids(t) }}
         <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a>
         <small>EIS {{ t.iepirkums.eis_id }} · {{ t.iepirkums.pasutitajs }}</small></li>
       {% endfor %}
@@ -55,44 +73,33 @@
     {% endfor %}
   </details>
   {% else %}
-  <p>Šajā laikā nebeidzas neviens termiņš.</p>
+  <p>Šajā laikā nav neviena termiņa.</p>
   {% endif %}
 </section>
 {% endif %}
 
 <section aria-labelledby="visi">
   <div class="virsraksts-ar-pogu">
-    <h2 id="visi">Iepirkumi</h2>
+    <h2 id="visi">{{ 'Meklēšanas rezultāti' if q or procedura else 'Visi iepirkumi' }}</h2>
     {{ eis_poga(eis_iepirkumi, "Meklēt iepirkumus EIS") }}
   </div>
-  <form class="atlase" method="get" action="{{ url_for('saraksts') }}" role="search">
-    <label>Meklēt
-      <input type="search" name="q" value="{{ q }}" maxlength="200" placeholder="nosaukums, pasūtītājs vai EIS ID">
-    </label>
-    <label>Procedūra
-      <select name="procedura">
-        <option value="">Visas</option>
-        {% for p in proceduras %}<option{% if p == procedura %} selected{% endif %}>{{ p }}</option>{% endfor %}
-      </select>
-    </label>
-    <button>Meklēt</button>
-    {% if q or procedura %}<a href="{{ url_for('saraksts') }}">Rādīt visus</a>{% endif %}
-  </form>
-
   {% if iepirkumi %}
-  <p class="piezime" role="status">Atrasti: {{ iepirkumi|length }}</p>
+  <p class="piezime" role="status">{{ iepirkumi|length|atrasti }}
+    {% if procedura %} · <a href="{{ url_for('saraksts', q=q or none) }}">Notīrīt filtru</a>{% endif %}
+    {% if q %} · <a href="{{ url_for('saraksts') }}">Rādīt visus</a>{% endif %}</p>
   <table>
-    <thead><tr><th>Iepirkums</th><th>Jautājums līdz</th><th>Sūdzība līdz</th><th>Piedāvājums līdz</th></tr></thead>
+    <thead><tr><th>Iepirkums</th><th>Jautājumiem<br>(orientējoši)</th><th>Iesniegumam<br>IUB</th><th>Piedāvājumu<br>iesniegšana</th></tr></thead>
     <tbody>
     {% for i in iepirkumi %}
+      {% set j = i.pec_veida.jautajums.datums %}{% set s = i.pec_veida.sudziba.datums %}
       <tr>
         <td class="kas">
           <a href="{{ url_for('iepirkums', eis_id=i.eis_id) }}">{{ i.nosaukums }}</a>
           <small>{{ i.pasutitajs }} · {{ i.procedura }} · EIS {{ i.eis_id }}</small>
         </td>
-        {% for virsraksts, d in (('Jautājums līdz', i.pec_veida.jautajums.datums), ('Sūdzība līdz', i.pec_veida.sudziba.datums), ('Piedāvājums līdz', i.iesniegsanas_datums)) %}
-        <td data-virsraksts="{{ virsraksts }}" class="{{ 'beidzies' if d < sodien }}">{{ d|datums }}<small>{{ d|atlicis }}</small></td>
-        {% endfor %}
+        <td data-virsraksts="Jautājumiem (orientējoši)" class="{{ 'beidzies' if j < sodien }}">{{ j|datums }}{{ atlikums(j|atlicis(pagajis='datums pagājis'), j) }}</td>
+        <td data-virsraksts="Iesniegumam IUB" class="{{ 'beidzies' if s < sodien }}">{{ s|datums }}{{ atlikums(s|atlicis, s) }}</td>
+        <td data-virsraksts="Piedāvājumu iesniegšana" class="{{ 'beidzies' if i|beidzies }}">{{ i.iesniegsanas_datums|datums }}{% if i.iesniegsanas_laiks %} plkst. {{ i.iesniegsanas_laiks }}{% endif %}{{ atlikums(i.iesniegsanas_datums|atlicis(i.iesniegsanas_laiks), i.iesniegsanas_datums) }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -100,7 +107,10 @@
   {% elif not q and not procedura %}
   <p>Sarakstā vēl nav neviena iepirkuma.</p>
   {% else %}
-  <p role="status">Nekas nav atrasts. Pamēģini īsāku vārdu vai izvēlies visas procedūras.</p>
+  <p role="status">Šajā rīkā atbilstošs iepirkums nav atrasts.</p>
+  <p class="pogas">{{ eis_poga(eis_adrese, "Atvērt šo iepirkumu EIS" if eis_adrese != eis_iepirkumi else "Meklēt EIS") }}
+    {% if procedura %}<a class="poga" href="{{ url_for('saraksts', q=q or none) }}">Notīrīt filtru</a>{% endif %}
+    <a class="poga" href="{{ url_for('saraksts') }}">Rādīt visus</a></p>
   {% endif %}
 </section>
 {% endblock %}

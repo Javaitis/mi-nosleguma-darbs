@@ -1,25 +1,27 @@
 """Tīmekļa lapa: iepirkumu saraksts, viena iepirkuma termiņi, forma datu maiņai."""
 import os
 import secrets
+from datetime import timedelta
 
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 
 import mcp_serveris
 import pieteiksanas
+from aprekins import JAUTAJUMS
 from datubaze import Iepirkums, Sesija, izveidot_tabulas, pieslegt
 from eis import EisKluda, http_ielade, iegut_id, iegut_iepirkumu
-from formats import MENESI, NEDELAS_DIENAS, cik_atlicis, skaits
-from noteikumi import SUDZIBAS, neatbalsta_iemesls
+from formats import MENESI, NEDELAS_DIENAS, cik_atlicis, ir_beidzies, skaits
+from noteikumi import PIL_SAITE, SUDZIBAS, neatbalsta_iemesls
 from parbaude import parbaudit_labojumu
-from vaicajumi import atrast_iepirkumu, meklet, sodiena, tuvakie_termini
+from vaicajumi import atrast_iepirkumu, meklet, pulkstenis, sodiena, tuvakie_termini
 
 TUVAKAS_DIENAS = 14
 EIS_IEPIRKUMI = "https://www.eis.gov.lv/EKEIS/Supplier"  # izsludināto iepirkumu saraksts
 
 
-def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask:
-    """Testos `dzinejs`, `sodien` un `ielade` aizstāj ar testa datubāzi, datumu un datiem."""
+def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade, cikos=pulkstenis) -> Flask:
+    """Testos parametrus aizstāj ar testa datubāzi, datumu, EIS datiem un pulksteņa laiku."""
     app = Flask(__name__, template_folder="veidnes")
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
@@ -51,14 +53,25 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
     app.add_template_filter(lambda d: f"{d:%d.%m.%Y}.", "datums")
     app.add_template_filter(lambda d: NEDELAS_DIENAS[d.weekday()], "nedelas_diena")
     app.add_template_filter(lambda d: MENESI[d.month - 1], "menesis")
-    app.add_template_filter(lambda d: cik_atlicis(d, sodien()), "atlicis")
+    app.add_template_filter(lambda d, laiks="", pagajis="termiņš beidzies":
+                            cik_atlicis(d, sodien(), laiks, cikos(), pagajis), "atlicis")
+    app.add_template_filter(
+        lambda t: cik_atlicis(t.datums, sodien(), pagajis="orientējošais datums pagājis"
+                              if t.veids == JAUTAJUMS else "termiņš beidzies"), "termina_statuss")
+    app.add_template_filter(lambda i: beidzies(i), "beidzies")
 
     app.add_template_filter(skaits, "skaits")
+    app.add_template_filter(
+        lambda n: ("Atrasts " if skaits(n, "1", "2").endswith(" 1") else "Atrasti ")
+        + skaits(n, "iepirkums", "iepirkumi"), "atrasti")
 
     @app.context_processor
     def kopigie_dati():
-        return {"sodien": sodien(), "proceduras": list(SUDZIBAS), "eis_iepirkumi": EIS_IEPIRKUMI,
+        return {"sodien": sodien(), "rit": sodien() + timedelta(days=1), "pil_saite": PIL_SAITE, "proceduras": list(SUDZIBAS), "eis_iepirkumi": EIS_IEPIRKUMI,
                 "pieteicies": session.get("pieteicies", False), "csrf_zime": pieteiksanas.csrf_zime}
+
+    def beidzies(i: Iepirkums) -> bool:
+        return ir_beidzies(i.iesniegsanas_datums, sodien(), i.iesniegsanas_laiks, cikos())
 
     def iepirkums_vai_404(eis_id: int) -> Iepirkums:
         atrastais = atrast_iepirkumu(g.sesija, eis_id)
@@ -68,15 +81,24 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
 
     @app.get("/")
     def saraksts():
-        teksts = request.args.get("q", "").strip()[:200]
+        teksts = request.args.get("q", "").strip()[:300]
+        meklets_eis = None
+        if teksts.lower().startswith(("http://", "https://")):  # ielīmēta EIS saite
+            try:
+                meklets_eis = iegut_id(teksts)
+            except EisKluda:
+                pass
+            if meklets_eis and atrast_iepirkumu(g.sesija, meklets_eis):
+                return redirect(url_for("iepirkums", eis_id=meklets_eis))
         procedura = request.args.get("procedura", "")
         if procedura not in SUDZIBAS:
             procedura = ""
         iepirkumi = meklet(g.sesija, teksts, procedura)
-        aktualie = [i for i in iepirkumi if i.iesniegsanas_datums >= sodien()]
-        beigusies = [i for i in reversed(iepirkumi) if i.iesniegsanas_datums < sodien()]
+        aktualie = [i for i in iepirkumi if not beidzies(i)]
+        beigusies = [i for i in reversed(iepirkumi) if beidzies(i)]
         return render_template(
             "saraksts.html", iepirkumi=aktualie + beigusies, q=teksts, procedura=procedura,
+            eis_adrese=f"{EIS_IEPIRKUMI}/Procurement/{meklets_eis}" if meklets_eis else EIS_IEPIRKUMI,
             tuvakie=tuvakie_termini(g.sesija, sodien(), TUVAKAS_DIENAS), tuvakas_dienas=TUVAKAS_DIENAS)
 
     @app.get("/iepirkums/<int:eis_id>")
@@ -100,7 +122,8 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
             eis_id=dati.id, id_numurs=dati.id_numurs, nosaukums=dati.nosaukums,
             pasutitajs=dati.pasutitajs, procedura=dati.procedura, iesniegsanas_datums=dati.termins,
             iesniegsanas_laiks=dati.termina_laiks[:5], saisinats=saisinats,
-            eis_saite=f"https://www.eis.gov.lv/EKEIS/Supplier/Procurement/{dati.id}")
+            eis_saite=f"{EIS_IEPIRKUMI}/Procurement/{dati.id}")
+        jauns.eis_termins = jauns.iesniegsana
         jauns.parrekinat()
         g.sesija.add(jauns)
         try:
@@ -179,7 +202,7 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
     def mcp():
         """MCP serveris: Claude sūta JSON-RPC ziņojumus, atbildes nāk no tās pašas datubāzes."""
         atbilde, statuss = mcp_serveris.apstradat(
-            request.get_json(silent=True), g.sesija, sodien(), request.url_root)
+            request.get_json(silent=True), g.sesija, sodien(), request.url_root, cikos())
         return ("", statuss) if atbilde is None else (jsonify(atbilde), statuss)
 
     @app.errorhandler(404)

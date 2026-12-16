@@ -13,9 +13,15 @@ ATBILDE = "atbilde"
 JAUTAJUMS = "jautajums"
 
 NOSAUKUMI = {
-    SUDZIBA: "Pēdējā diena sūdzībai IUB",
-    ATBILDE: "Pasūtītāja pēdējā atbildes diena",
-    JAUTAJUMS: "Ieteicamā pēdējā diena jautājumam",
+    SUDZIBA: "Iesnieguma termiņš IUB par iepirkuma dokumentu prasībām",
+    ATBILDE: "Pasūtītāja atbildes robeždatums",
+    JAUTAJUMS: "Orientējošais datums jautājumiem",
+}
+# No kurienes datums: likumā noteikts un aprēķināts vai tikai orientējošs
+ATZIMES = {
+    SUDZIBA: "Aprēķināts",
+    ATBILDE: "Aprēķināts, ja papildu informācija pieprasīta laikus",
+    JAUTAJUMS: "Orientējoši",
 }
 
 
@@ -71,7 +77,7 @@ def aprekinat(likums: str, procedura: str, iesniegsana: date,
                           " ".join(atbilde.bridinajumi)),
         AprekinatsTermins(JAUTAJUMS, jautajums.galigais, a.norma,
                           _pamatojums(atbilde.galigais, a.atbildes_darbdienas, "darbdienas", jautajums)
-                          + " Likums nosaka tikai, ka jājautā laikus; šī diena ir ieteikums."),
+                          + " Likums nosaka tikai, ka jājautā laikus; šis datums ir orientējošs."),
     ]
 
 

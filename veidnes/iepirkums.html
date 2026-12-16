@@ -11,7 +11,7 @@
   <div><dt>Identifikācijas Nr.</dt><dd>{{ i.id_numurs }}</dd></div>
   <div><dt>EIS ID</dt><dd>{{ i.eis_id }}</dd></div>
 </dl>
-<p class="pogas">{{ eis_poga(i.eis_saite, "Atvērt EIS") }}
+<p class="pogas">{{ eis_poga(i.eis_saite, "Pārbaudīt iepirkumu EIS") }}
   {% if pieteicies %}<a class="poga" href="{{ url_for('labot', eis_id=i.eis_id) }}">Labot</a>{% endif %}</p>
 
 {% if i.redakcijas_bridinajums %}<p class="bridinajums">{{ i.redakcijas_bridinajums }}</p>{% endif %}
@@ -23,18 +23,21 @@
     {{ datuma_lapa(t.datums) }}
     <div>
       <h3>{{ t.nosaukums }}</h3>
-      <p class="kad"><strong>{{ t.datums|datums }}</strong> {{ t.datums|nedelas_diena }}, {{ t.datums|atlicis }}</p>
+      <p class="kad"><strong>{{ t.datums|datums }}</strong> {{ t.datums|nedelas_diena }}, {{ t|termina_statuss }}</p>
+      <p class="atzime">{{ t.atzime }}</p>
       {% if t.bridinajums %}<p class="bridinajums">{{ t.bridinajums }}</p>{% endif %}
-      <p>{{ t.pamatojums }}</p>
-      <p class="norma">{{ t.norma }}</p>
+      {% if t.veids == 'sudziba' %}<p>Datums attiecas uz iesniegumiem par iepirkuma dokumentu prasībām. Iesniegumiem par procedūras rezultātiem likumā ir citi termiņi.</p>{% endif %}
+      <p>Aprēķins: {{ t.pamatojums }}</p>
+      <p class="norma"><a href="{{ t.normas_saite }}" target="_blank" rel="noopener">{{ t.norma }}<span class="paslepts"> (atveras jaunā cilnē)</span></a></p>
     </div>
   </li>
   {% endfor %}
-  <li class="iesniegsana{{ ' beidzies' if i.iesniegsanas_datums < sodien }}">
+  <li class="iesniegsana{{ ' beidzies' if i|beidzies }}">
     {{ datuma_lapa(i.iesniegsanas_datums) }}
     <div>
       <h3>Piedāvājumu iesniegšanas termiņš</h3>
-      <p class="kad"><strong>{{ i.iesniegsanas_datums|datums }}{% if i.iesniegsanas_laiks %} plkst. {{ i.iesniegsanas_laiks }}{% endif %}</strong> {{ i.iesniegsanas_datums|nedelas_diena }}, {{ i.iesniegsanas_datums|atlicis }}</p>
+      <p class="kad"><strong>{{ i.iesniegsanas_datums|datums }}{% if i.iesniegsanas_laiks %} plkst. {{ i.iesniegsanas_laiks }}{% endif %}</strong> {{ i.iesniegsanas_datums|nedelas_diena }}, {{ i.iesniegsanas_datums|atlicis(i.iesniegsanas_laiks) }}</p>
+      <p class="atzime">{% if i.ir_labots %}Labots ar roku; EIS datos bija {{ i.eis_termins_teksts }}{% else %}Publicēts EIS{% endif %}</p>
       <p>No šī datuma izrēķināti pārējie termiņi.</p>
     </div>
   </li>

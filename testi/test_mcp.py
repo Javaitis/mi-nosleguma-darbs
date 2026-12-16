@@ -112,7 +112,7 @@ class Tuvakie(Mcp):
     def test_periods_un_veids(self):
         t = self.riks("tuvakie_termini", dienas=5)
         self.assertIn("no 10.12.2026. līdz 15.12.2026.", t)
-        self.assertIn("11.12.2026. (piektdiena, rīt): sūdzība IUB | EIS 1", t)
+        self.assertIn("11.12.2026. (piektdiena, rīt): iesnieguma termiņš IUB", t)
         self.assertIn("Nekas nav atrasts", self.riks("tuvakie_termini", dienas=5, veids="jautajums"))
 
     def test_nederigs_dienu_skaits(self):

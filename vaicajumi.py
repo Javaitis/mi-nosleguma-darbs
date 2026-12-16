@@ -17,6 +17,11 @@ def sodiena() -> date:
     return datetime.now(ZoneInfo("Europe/Riga")).date()
 
 
+def pulkstenis() -> str:
+    """Pašreizējais laiks Latvijā, piemēram, "09:05"."""
+    return f"{datetime.now(ZoneInfo('Europe/Riga')):%H:%M}"
+
+
 def vienkarsot(teksts: str) -> str:
     """Mazie burti bez garumzīmēm un mīkstinājumiem: "Ēku" → "eku"."""
     sadalits = unicodedata.normalize("NFKD", teksts.casefold())

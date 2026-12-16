@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 
 PIL = "Publisko iepirkumu likums"
+PIL_SAITE = "https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums"
 SPEKA_LIDZ = date(2026, 12, 31)  # L6: pēc šī datuma noteikumi var būt mainījušies
 
 
@@ -38,7 +39,7 @@ _SUDZIBA_ATKLATS = Sudziba(7, False, "PIL 68. panta trešās daļas 1. punkts")
 # 3. punkts: prasības uzaicinājumā, skaita no piedāvājumu termiņa. Dienu skaits vienāds.
 _SUDZIBA_DIVPOSMU = Sudziba(
     4, True, "PIL 68. panta trešās daļas 2. un 3. punkts",
-    piezime="Ja sūdzas par atlases prasībām, termiņu skaita no pieteikumu, nevis piedāvājumu "
+    piezime="Ja iesniegums ir par atlases prasībām, termiņu skaita no pieteikumu, nevis piedāvājumu "
             "iesniegšanas termiņa.")
 
 SUDZIBAS = {
