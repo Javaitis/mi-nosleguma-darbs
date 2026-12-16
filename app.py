@@ -1,32 +1,20 @@
 """Tīmekļa lapa: iepirkumu saraksts, viena iepirkuma termiņi, forma datu maiņai."""
 import os
 import secrets
-from datetime import date
 
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 
+import mcp_serveris
 import pieteiksanas
 from datubaze import Iepirkums, Sesija, izveidot_tabulas, pieslegt
 from eis import EisKluda, http_ielade, iegut_id, iegut_iepirkumu
+from formats import MENESI, NEDELAS_DIENAS, cik_atlicis
 from noteikumi import SUDZIBAS, neatbalsta_iemesls
 from parbaude import parbaudit_labojumu
 from vaicajumi import atrast_iepirkumu, meklet, sodiena, tuvakie_termini
 
 TUVAKAS_DIENAS = 14
-NEDELAS_DIENAS = ("pirmdiena", "otrdiena", "trešdiena", "ceturtdiena", "piektdiena", "sestdiena", "svētdiena")
-MENESI = ("jan.", "febr.", "marts", "apr.", "maijs", "jūn.", "jūl.", "aug.", "sept.", "okt.", "nov.", "dec.")
-
-
-def cik_atlicis(diena: date, no: date) -> str:
-    """Cik dienu palicis: "šodien", "rīt", "pēc 21 dienas", "pēc 5 dienām", "beidzies"."""
-    dienas = (diena - no).days
-    if dienas < 0:
-        return "beidzies"
-    if dienas < 2:
-        return ("šodien", "rīt")[dienas]
-    vienskaitlis = dienas % 10 == 1 and dienas % 100 != 11
-    return f"pēc {dienas} {'dienas' if vienskaitlis else 'dienām'}"
 
 
 def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask:
@@ -183,6 +171,13 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
     def iziet():
         session.clear()
         return redirect(url_for("saraksts"))
+
+    @app.post("/mcp")
+    def mcp():
+        """MCP serveris: Claude sūta JSON-RPC ziņojumus, atbildes nāk no tās pašas datubāzes."""
+        atbilde, statuss = mcp_serveris.apstradat(
+            request.get_json(silent=True), g.sesija, sodien(), request.url_root)
+        return ("", statuss) if atbilde is None else (jsonify(atbilde), statuss)
 
     @app.errorhandler(404)
     def nav_atrasts(kluda):

@@ -23,16 +23,25 @@ def vienkarsot(teksts: str) -> str:
     return "".join(z for z in sadalits if not unicodedata.combining(z))
 
 
+def _celms(vards: str) -> str:
+    """Garākam vārdam nogriež galotni; īsus vārdus un numurus nemaina."""
+    return vards[:-2] if len(vards) >= 6 and vards.isalpha() else vards
+
+
 def meklet(sesija: Session, teksts: str = "", procedura: str = "") -> list[Iepirkums]:
     """Iepirkumi, kuros ir visi meklētie vārdi; sakārtoti pēc iesniegšanas datuma."""
     vaicajums = (select(Iepirkums).options(selectinload(Iepirkums.termini))
                  .order_by(Iepirkums.iesniegsanas_datums, Iepirkums.eis_id))
     if procedura:
         vaicajums = vaicajums.where(Iepirkums.procedura == procedura)
+    visi = [(i, vienkarsot(f"{i.eis_id} {i.id_numurs} {i.nosaukums} {i.pasutitajs} {i.procedura}"))
+            for i in sesija.scalars(vaicajums)]
     vardi = vienkarsot(teksts).split()
-    return [i for i in sesija.scalars(vaicajums)
-            if all(v in vienkarsot(f"{i.eis_id} {i.id_numurs} {i.nosaukums} {i.pasutitajs} {i.procedura}")
-                   for v in vardi)]
+    atrastie = [i for i, saturs in visi if all(v in saturs for v in vardi)]
+    if not atrastie:  # cits locījums: "slimnīcas" atrod arī "slimnīca"
+        celmi = [_celms(v) for v in vardi]
+        atrastie = [i for i, saturs in visi if all(c in saturs for c in celmi)]
+    return atrastie
 
 
 def atrast_iepirkumu(sesija: Session, eis_id: int) -> Iepirkums | None:

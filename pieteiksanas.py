@@ -64,7 +64,8 @@ def csrf_zime() -> str:
 
 
 def parbaudit_csrf() -> None:
-    if request.method == "POST":
+    # /mcp nelieto sīkdatnes un datus tikai lasa, tāpēc zīme tur nav vajadzīga
+    if request.method == "POST" and request.endpoint != "mcp":
         zime = session.get("csrf", "")
         if not zime or not _sakrit(request.form.get("csrf", ""), zime):
             abort(400)
