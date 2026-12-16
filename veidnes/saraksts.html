@@ -8,18 +8,33 @@
 <section aria-labelledby="tuvakie">
   <h2 id="tuvakie">Tuvākajās {{ tuvakas_dienas }} dienās</h2>
   {% if tuvakie %}
-  <ol class="tuvakie">
-    {% for t in tuvakie[:6] %}
-    <li class="{{ t.veids }}">
-      {{ datuma_lapa(t.datums) }}
+  {% set dienas = tuvakie|groupby('datums')|list %}
+  {% set diena, tuvakas_dienas_termini = dienas[0] %}
+  <div class="tuvakie">
+    <div class="pirma-diena">
+      {{ datuma_lapa(diena) }}
       <div>
-        <p class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums pasūtītājam' }} <span>{{ t.datums|atlicis }}</span></p>
-        <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a>
+        <h3>{{ diena|atlicis|capitalize }} beidzas {{ tuvakas_dienas_termini|length|skaits('termiņš', 'termiņi') }}</h3>
+        <ul>
+          {% for t in tuvakas_dienas_termini[:8] %}
+          <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums' }}</span>
+            <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a></li>
+          {% endfor %}
+        </ul>
       </div>
-    </li>
-    {% endfor %}
-  </ol>
-  {% if tuvakie|length > 6 %}
+    </div>
+    {% if dienas|length > 1 %}
+    <ol class="nakamas-dienas">
+      {% for d, grupa in dienas[1:6] %}
+      {% set sudzibas = grupa|selectattr('veids', 'equalto', 'sudziba')|list|length %}
+      {% set jautajumi = grupa|length - sudzibas %}
+      <li><time datetime="{{ d.isoformat() }}">{{ d|datums }}</time>
+        <span>{{ d|nedelas_diena }}</span>
+        <span>{% if sudzibas %}{{ sudzibas|skaits('sūdzība', 'sūdzības') }}{% endif %}{% if sudzibas and jautajumi %}, {% endif %}{% if jautajumi %}{{ jautajumi|skaits('jautājums', 'jautājumi') }}{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </div>
   <details class="visi-termini">
     <summary>Rādīt visus termiņus ({{ tuvakie|length }})</summary>
     {% for diena, grupa in tuvakie|groupby('datums') %}
@@ -33,7 +48,6 @@
     </ul>
     {% endfor %}
   </details>
-  {% endif %}
   {% else %}
   <p>Šajā laikā nebeidzas neviens termiņš.</p>
   {% endif %}

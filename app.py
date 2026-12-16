@@ -9,7 +9,7 @@ import mcp_serveris
 import pieteiksanas
 from datubaze import Iepirkums, Sesija, izveidot_tabulas, pieslegt
 from eis import EisKluda, http_ielade, iegut_id, iegut_iepirkumu
-from formats import MENESI, NEDELAS_DIENAS, cik_atlicis
+from formats import MENESI, NEDELAS_DIENAS, cik_atlicis, skaits
 from noteikumi import SUDZIBAS, neatbalsta_iemesls
 from parbaude import parbaudit_labojumu
 from vaicajumi import atrast_iepirkumu, meklet, sodiena, tuvakie_termini
@@ -51,6 +51,8 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
     app.add_template_filter(lambda d: NEDELAS_DIENAS[d.weekday()], "nedelas_diena")
     app.add_template_filter(lambda d: MENESI[d.month - 1], "menesis")
     app.add_template_filter(lambda d: cik_atlicis(d, sodien()), "atlicis")
+
+    app.add_template_filter(skaits, "skaits")
 
     @app.context_processor
     def kopigie_dati():
