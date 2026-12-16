@@ -19,7 +19,21 @@
     </li>
     {% endfor %}
   </ol>
-  {% if tuvakie|length > 6 %}<p class="piezime">Kopā šajā laikā beidzas {{ tuvakie|length }} termiņi; visi redzami sarakstā.</p>{% endif %}
+  {% if tuvakie|length > 6 %}
+  <details class="visi-termini">
+    <summary>Rādīt visus termiņus ({{ tuvakie|length }})</summary>
+    {% for diena, grupa in tuvakie|groupby('datums') %}
+    <h3>{{ diena|datums }} <span>{{ diena|nedelas_diena }}, {{ diena|atlicis }}</span></h3>
+    <ul>
+      {% for t in grupa %}
+      <li class="{{ t.veids }}"><span class="veids">{{ 'Sūdzība IUB' if t.veids == 'sudziba' else 'Jautājums' }}</span>
+        <a href="{{ url_for('iepirkums', eis_id=t.iepirkums.eis_id) }}">{{ t.iepirkums.nosaukums }}</a>
+        <small>EIS {{ t.iepirkums.eis_id }} · {{ t.iepirkums.pasutitajs }}</small></li>
+      {% endfor %}
+    </ul>
+    {% endfor %}
+  </details>
+  {% endif %}
   {% else %}
   <p>Šajā laikā nebeidzas neviens termiņš.</p>
   {% endif %}

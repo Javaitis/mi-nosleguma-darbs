@@ -100,3 +100,17 @@ textarea:focus-visible, summary:focus-visible, .poga:focus-visible { outline: 3p
 .dzesana { margin-top: 2.5rem; border-top: 1px solid var(--linija); padding-top: 1rem; }
 .dzesana summary { cursor: pointer; color: var(--sudziba); }
 .bistama { background: var(--sudziba); margin-top: .5rem; }
+
+/* Visi tuvākie termiņi pa dienām */
+.visi-termini { margin-top: 1.25rem; }
+.visi-termini summary { cursor: pointer; color: var(--saite); width: fit-content; }
+.visi-termini h3 { margin: 1.25rem 0 .4rem; padding-bottom: .3rem; border-bottom: 1px solid var(--linija); }
+.visi-termini h3 span { color: var(--klusais); font-weight: 400; font-size: .9rem; }
+.visi-termini ul { list-style: none; margin: 0; padding: 0; }
+.visi-termini li { display: grid; grid-template-columns: 7rem 1fr; column-gap: 1rem; padding: .35rem 0; }
+.visi-termini li a, .visi-termini li small { grid-column: 2; overflow-wrap: anywhere; }
+.visi-termini li .veids { grid-row: span 2; }
+@media (max-width: 30rem) {
+  .visi-termini li { grid-template-columns: 1fr; }
+  .visi-termini li a, .visi-termini li small { grid-column: 1; }
+}

@@ -1,10 +1,12 @@
 """W4: saraksta un iepirkuma skati."""
+import re
 import unittest
 from datetime import date
 
 from app import cik_atlicis, izveidot_lietotni
 from datubaze import Sesija, izveidot_tabulas, pieslegt
 from testi.test_datubaze import iepirkums
+from vaicajumi import tuvakie_termini
 
 SODIEN = date(2026, 12, 10)
 
@@ -38,6 +40,17 @@ class Lapa(unittest.TestCase):
         self.assertLess(tabula.index("Datortehnikas"), tabula.index("Ēku remonts"))
         self.assertLess(tabula.index("Ēku remonts"), tabula.index("Pērnais"))
         self.assertIn("11.12.2026.", tabula)
+
+    def test_visi_tuvakie_termini_lapa_sakrit_ar_vaicajumu(self):
+        with Sesija(self.dzinejs) as sesija:
+            sesija.add_all([iepirkums(n, iesniegsanas_datums=date(2026, 12, 21)) for n in range(10, 18)])
+            sesija.commit()
+            gaidami = [t.iepirkums.eis_id for t in tuvakie_termini(sesija, SODIEN, 14)]
+        self.assertGreater(len(gaidami), 6)
+        html = self.atvert("/")
+        self.assertIn(f"Rādīt visus termiņus ({len(gaidami)})", html)
+        bloks = html[html.index("<details"):html.index("</details>")]
+        self.assertEqual([int(n) for n in re.findall(r"<small>EIS (\d+)", bloks)], gaidami)
 
     def test_meklesana_un_atlase(self):
         html = self.atvert("/?q=eku")
