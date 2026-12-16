@@ -72,6 +72,12 @@ class Lapa(unittest.TestCase):
             with self.subTest(teksts):
                 self.assertIn(teksts, html)
 
+    def test_eis_pogas_atveras_jauna_cilne(self):
+        for lapa, adrese in (("/", "https://www.eis.gov.lv/EKEIS/Supplier"),
+                             ("/iepirkums/1", "https://www.eis.gov.lv/EKEIS/Supplier/Procurement/1")):
+            with self.subTest(lapa):
+                self.assertIn(f'href="{adrese}" target="_blank" rel="noopener"', self.atvert(lapa))
+
     def test_redakcijas_bridinajums_tikai_pec_31_12(self):
         self.assertNotIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/1"))
         self.assertIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/2"))

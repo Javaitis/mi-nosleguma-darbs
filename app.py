@@ -15,6 +15,7 @@ from parbaude import parbaudit_labojumu
 from vaicajumi import atrast_iepirkumu, meklet, sodiena, tuvakie_termini
 
 TUVAKAS_DIENAS = 14
+EIS_IEPIRKUMI = "https://www.eis.gov.lv/EKEIS/Supplier"  # izsludināto iepirkumu saraksts
 
 
 def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask:
@@ -56,7 +57,7 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade) -> Flask
 
     @app.context_processor
     def kopigie_dati():
-        return {"sodien": sodien(), "proceduras": list(SUDZIBAS),
+        return {"sodien": sodien(), "proceduras": list(SUDZIBAS), "eis_iepirkumi": EIS_IEPIRKUMI,
                 "pieteicies": session.get("pieteicies", False), "csrf_zime": pieteiksanas.csrf_zime}
 
     def iepirkums_vai_404(eis_id: int) -> Iepirkums:

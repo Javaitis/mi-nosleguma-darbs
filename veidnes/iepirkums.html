@@ -1,5 +1,6 @@
 {% extends "pamats.html" %}
 {% from "_datuma_lapa.html" import datuma_lapa %}
+{% from "_eis.html" import eis_poga %}
 {% block nosaukums %}{{ i.nosaukums|truncate(60) }} – iepirkumu termiņi{% endblock %}
 {% block saturs %}
 <p class="atpakal"><a href="{{ url_for('saraksts') }}">Visi iepirkumi</a></p>
@@ -8,9 +9,10 @@
   <div><dt>Pasūtītājs</dt><dd>{{ i.pasutitajs }}</dd></div>
   <div><dt>Procedūra</dt><dd>{{ i.procedura }}{% if i.saisinats %}, saīsināts termiņš{% endif %}</dd></div>
   <div><dt>Identifikācijas Nr.</dt><dd>{{ i.id_numurs }}</dd></div>
-  <div><dt>EIS</dt><dd><a href="{{ i.eis_saite }}" rel="noopener">{{ i.eis_id }}</a></dd></div>
+  <div><dt>EIS ID</dt><dd>{{ i.eis_id }}</dd></div>
 </dl>
-{% if pieteicies %}<p><a class="poga" href="{{ url_for('labot', eis_id=i.eis_id) }}">Labot</a></p>{% endif %}
+<p class="pogas">{{ eis_poga(i.eis_saite, "Atvērt EIS") }}
+  {% if pieteicies %}<a class="poga" href="{{ url_for('labot', eis_id=i.eis_id) }}">Labot</a>{% endif %}</p>
 
 {% if i.redakcijas_bridinajums %}<p class="bridinajums">{{ i.redakcijas_bridinajums }}</p>{% endif %}
 

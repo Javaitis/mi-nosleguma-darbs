@@ -1,8 +1,10 @@
 {% extends "pamats.html" %}
 {% block nosaukums %}Pievienot iepirkumu{% endblock %}
+{% from "_eis.html" import eis_poga %}
 {% block saturs %}
 <h1>Pievienot iepirkumu</h1>
 <p class="ievads">Ielīmē iepirkuma saiti no EIS. Nosaukumu, procedūru un termiņu lapa nolasīs no atvērtajiem datiem.</p>
+<p class="pogas">{{ eis_poga(eis_iepirkumi, "Meklēt iepirkumus EIS") }}</p>
 <form class="forma" method="post" novalidate>
   <input type="hidden" name="csrf" value="{{ csrf_zime() }}">
   <div class="lauks">

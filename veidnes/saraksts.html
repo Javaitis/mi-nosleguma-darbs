@@ -1,5 +1,6 @@
 {% extends "pamats.html" %}
 {% from "_datuma_lapa.html" import datuma_lapa %}
+{% from "_eis.html" import eis_poga %}
 {% block saturs %}
 <h1>Nepalaid garām iepirkuma termiņus</h1>
 <p class="ievads">EIS publicē tikai piedāvājumu iesniegšanas termiņu. Ja iepirkums tevi interesē, šeit redzi, līdz kurai dienai vari uzdot jautājumu pasūtītājam un, ja tas ir nepieciešams, iesniegt sūdzību IUB.</p>
@@ -60,7 +61,10 @@
 {% endif %}
 
 <section aria-labelledby="visi">
-  <h2 id="visi">Iepirkumi</h2>
+  <div class="virsraksts-ar-pogu">
+    <h2 id="visi">Iepirkumi</h2>
+    {{ eis_poga(eis_iepirkumi, "Meklēt iepirkumus EIS") }}
+  </div>
   <form class="atlase" method="get" action="{{ url_for('saraksts') }}" role="search">
     <label>Meklēt
       <input type="search" name="q" value="{{ q }}" maxlength="200" placeholder="nosaukums, pasūtītājs vai EIS ID">
