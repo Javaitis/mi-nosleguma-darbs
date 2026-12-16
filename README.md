@@ -1,67 +1,47 @@
-# Iepirkuma jautājumu un sūdzību termiņu kalkulators (EIS)
+# Iepirkumu termiņi
 
-Noslēguma darbs kursā **„Mākslīgā intelekta pamati (MI programmatūras izstrādē)”**.
-Autors: Ivars Javaitis.
+**Lapa:** https://termini.savadigan.lv · **MCP serveris:** `https://termini.savadigan.lv/mcp`
 
-> **Statuss:** prasības precizētas ([prasibas.md](prasibas.md)). Kods vēl nav izstrādāts.
+EIS publicē tikai piedāvājumu iesniegšanas termiņu. Šī lietotne no tā izrēķina vēl trīs datumus, lai piegādātājs, kuru iepirkums interesē, tos nepalaistu garām:
 
-## Problēma
+- orientējošo datumu jautājumiem pasūtītājam;
+- pasūtītāja atbildes robeždatumu;
+- termiņu iesniegumam (sūdzībai) Iepirkumu uzraudzības birojam (IUB) par iepirkuma dokumentu prasībām, ja tāds ir nepieciešams.
 
-Publiskā iepirkuma dalībniekam ir divi kritiski termiņi pirms piedāvājuma iesniegšanas:
+Katram datumam ir likuma norma un aprēķina gaita. Cilvēks datus redz lapā, bet Claude tos nolasa caur MCP serveri. Abi izmanto vienu un to pašu datubāzi.
 
-1. līdz kuram var **uzdot jautājumus** pasūtītājam;
-2. līdz kuram var **iesniegt sūdzību Iepirkumu uzraudzības birojam (IUB)** par iepirkuma dokumentiem.
+- [Tehniskais apraksts](docs/TEHNISKAIS_APRAKSTS.md)
+- [Lietotāja pamācība](docs/LIETOTAJA_PAMACIBA.md)
+- [Uzvedņu žurnāls](uzvednes.md)
+- [Prasības un lēmumi](prasibas.md), [izstrādes plāns](izstrades_plans.md)
 
-EIS šos termiņus kā atsevišķus datumus nepublicē. Tie jāizrēķina no piedāvājumu
-iesniegšanas termiņa pēc Publisko iepirkumu likuma (PIL). Noteikumi atšķiras pēc
-procedūras veida: dažos skaita kalendāra dienas, citos darbdienas.
+## Palaišana savā datorā
 
-## Ko programma darīs
+Vajag Python 3.12 vai jaunāku. Bez iestatījumiem lietotne izmanto vietēju SQLite datubāzi.
 
-```text
-EIS saite → iepirkuma ID → atvērtie dati (data.gov.lv)
-          → procedūras veids + iesniegšanas termiņš
-          → PIL noteikumi → pēdējā diena jautājumiem un sūdzībai + pamatojums
+```powershell
+python -m venv .venv
+.venv\Scripts\activate              # macOS un Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python pievienot_sakumdatus.py      # 28 īsti iepirkumi no data.gov.lv
+$env:ADMIN_PAROLE = "sava-parole"   # vajadzīga tikai datu maiņai
+python app.py                       # http://127.0.0.1:5000
 ```
 
-Piemērs: atklāts konkurss ar iesniegšanas termiņu 18.12.2026, sūdzība IUB
-(PIL 68. panta 3. daļas 1. punkts: ne vēlāk kā 7 dienas pirms termiņa beigām) jāiesniedz līdz **11.12.2026**.
+Lietotājvārds ir `admin`. macOS un Linux paroli iestata ar `export ADMIN_PAROLE=sava-parole`.
 
-## Datu avots
+## Testi
 
-- [data.gov.lv – „Izsludinātie iepirkumi (e-konkursi)”](https://data.gov.lv/dati/lv/dataset/izsludinato-iepirkumu-datu-grupa)
-  (VDAA, atjauno katru dienu, licence CC0)
-- CKAN API `datastore_search`, filtrs pēc `Iepirkuma_ID`
-- Likums: [Publisko iepirkumu likums](https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums)
-  (36. panta 2. daļa, 9. panta 6. daļa, 68. panta 3. daļa)
-
-## Plānotā struktūra
-
-| Fails | Saturs |
-|---|---|
-| `svetki.py` | Latvijas svētku dienas, Lieldienu aprēķins |
-| `noteikumi.py` | PIL termiņu noteikumi kā dati (procedūra → dienas, dienu veids, norma) |
-| `termini.py` | termiņu aprēķins (kalendāra dienas / darbdienas atpakaļ) |
-| `eis.py` | EIS saite → ID → dati no data.gov.lv |
-| `main.py` | komandrinda |
-| `testi.py` | testi ar `assert` (bez tīkla, ar saglabātiem datiem) |
-
-## Testu palaišana
-
-```bash
-python -m unittest discover -s testi -v
+```powershell
+python -m unittest discover -s testi -t .
 ```
 
-Izstrādes plāns: [izstrades_plans.md](izstrades_plans.md).
+115 testi. Tiem nevajag ne tīklu, ne datubāzes serveri.
 
-## Izstrādes secība
+## Dati un atruna
 
-1. Atklāts konkurss, sūdzības termiņš
-2. Jautājumu termiņi
-3. Pārējās procedūras
-4. MI funkcija (Claude API izskaidro aprēķinu)
+Iepirkumu dati ir no [data.gov.lv datu kopas „Izsludinātie iepirkumi”](https://data.gov.lv/dati/lv/dataset/izsludinato-iepirkumu-datu-grupa) (CC0), bez kontaktpersonu datiem.
 
-## Atruna
+Aprēķins ir informatīvs un nav juridisks atzinums. Termiņus vienmēr pārbaudi iepirkuma dokumentos un [Publisko iepirkumu likuma](https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums) aktuālajā redakcijā.
 
-Aprēķins ir informatīvs un nav juridisks atzinums. Termiņi vienmēr jāpārbauda
-iepirkuma dokumentos un likuma aktuālajā redakcijā.
+Noslēguma darbs kursā „Mākslīgā intelekta pamati (MI programmatūras izstrādē)”. Autors: Ivars Javaitis.
