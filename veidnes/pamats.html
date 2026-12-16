@@ -12,7 +12,8 @@
   <div class="platums">
     <a class="zime" href="{{ url_for('saraksts') }}">Iepirkumu termiņi</a>
     <span class="sodien">Šodien {{ sodien|datums }}, {{ sodien|nedelas_diena }}</span>
-    <nav aria-label="Konts">
+    <nav aria-label="Izvēlne">
+      <a href="{{ url_for('prezentacija') }}" target="_blank" rel="noopener">Prezentācija<span class="paslepts"> (atveras jaunā cilnē)</span></a>
       {% if not pieteicies %}<a href="{{ url_for('pieteikties') }}">Pieteikties</a>{% else %}
       <a href="{{ url_for('pievienot') }}">Pievienot iepirkumu</a>
       <form method="post" action="{{ url_for('iziet') }}">

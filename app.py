@@ -1,7 +1,11 @@
 """Tīmekļa lapa: iepirkumu saraksts, viena iepirkuma termiņi, forma datu maiņai."""
+import base64
+import hashlib
 import os
+import re
 import secrets
 from datetime import timedelta
+from pathlib import Path
 
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +21,7 @@ from parbaude import parbaudit_labojumu
 from vaicajumi import atrast_iepirkumu, meklet, pulkstenis, sodiena, tuvakie_termini
 
 TUVAKAS_DIENAS = 14
+PREZENTACIJA = Path(__file__).parent / "docs" / "prezentacija.html"
 EIS_IEPIRKUMI = "https://www.eis.gov.lv/EKEIS/Supplier"  # izsludināto iepirkumu saraksts
 
 
@@ -44,7 +49,8 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade, cikos=pu
 
     @app.after_request
     def drosibas_galvenes(atbilde):
-        atbilde.headers["Content-Security-Policy"] = (
+        atbilde.headers.setdefault(
+            "Content-Security-Policy",
             "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'")
         atbilde.headers["X-Content-Type-Options"] = "nosniff"
         atbilde.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -197,6 +203,16 @@ def izveidot_lietotni(dzinejs=None, sodien=sodiena, ielade=http_ielade, cikos=pu
     def iziet():
         session.clear()
         return redirect(url_for("saraksts"))
+
+    @app.get("/prezentacija")
+    def prezentacija():
+        """Prezentācija ir viens fails ar iekļautu stilu un skriptu; atļauts tikai šis skripts."""
+        html = PREZENTACIJA.read_text(encoding="utf-8")
+        skripts = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+        zime = base64.b64encode(hashlib.sha256(skripts.encode()).digest()).decode()
+        politika = (f"default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{zime}'; "
+                    "frame-ancestors 'none'; base-uri 'none'")
+        return html, {"Content-Security-Policy": politika}
 
     @app.post("/mcp")
     def mcp():

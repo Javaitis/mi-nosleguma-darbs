@@ -158,6 +158,18 @@ class Atzimes(ArLapu):
         self.assertNotIn("Publicēts EIS", html)
 
 
+class Prezentacija(ArLapu):
+    def test_saite_un_fails(self):
+        self.assertIn('href="/prezentacija" target="_blank"', self.atvert("/"))
+        html = self.atvert("/prezentacija")
+        self.assertTrue(6 <= html.count("<section>") <= 12)
+
+    def test_atlauts_tikai_savs_skripts(self):
+        politika = self.klients.get("/prezentacija").headers["Content-Security-Policy"]
+        self.assertIn("script-src 'sha256-", politika)
+        self.assertIn("default-src 'self'", self.klients.get("/").headers["Content-Security-Policy"])
+
+
 class CikAtlicis(unittest.TestCase):
     def test_galotnes(self):
         for dienas, gaidamais in ((-1, "termiņš beidzies"), (0, "šodien"), (1, "rīt"), (2, "pēc 2 dienām"),

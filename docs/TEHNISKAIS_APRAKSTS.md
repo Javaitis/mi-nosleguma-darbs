@@ -173,10 +173,11 @@ Jaunai versijai augšupielādē failus un pārstartē lietotni. Ja mainījušies
 | `noteikumi.py`, `aprekins.py`, `termini.py`, `svetki.py` | Likuma noteikumi, aprēķins, dienu skaitīšana, svētku dienas |
 | `eis.py` | Iepirkuma nolasīšana no data.gov.lv |
 | `parbaude.py`, `pieteiksanas.py` | Formas pārbaude, pieteikšanās un CSRF |
+| `docs/prezentacija.html` | Prezentācija; lapā pieejama adresē `/prezentacija` |
 | `formats.py` | Datumi un skaitļi latviski |
 | `pievienot_sakumdatus.py`, `sakumdati/` | 28 īsti iepirkumi sākumam |
 | `atjaunot_datubazi.py` | Pievieno trūkstošo lauku esošai datubāzei un pārrēķina termiņus |
-| `testi/` | 115 automātiskie testi |
+| `testi/` | 117 automātiskie testi |
 
 ## Ierobežojumi
 

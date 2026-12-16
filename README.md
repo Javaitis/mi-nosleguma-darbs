@@ -13,6 +13,7 @@ Katram datumam ir likuma norma un aprēķina gaita. Cilvēks datus redz lapā, b
 - [Tehniskais apraksts](docs/TEHNISKAIS_APRAKSTS.md)
 - [Lietotāja pamācība](docs/LIETOTAJA_PAMACIBA.md)
 - [Uzvedņu žurnāls](uzvednes.md)
+- [Prezentācija](https://termini.savadigan.lv/prezentacija), fails [docs/prezentacija.html](docs/prezentacija.html)
 - [Prasības un lēmumi](prasibas.md), [izstrādes plāns](izstrades_plans.md)
 
 ## Palaišana savā datorā
@@ -36,7 +37,7 @@ Lietotājvārds ir `admin`. macOS un Linux paroli iestata ar `export ADMIN_PAROL
 python -m unittest discover -s testi -t .
 ```
 
-115 testi. Tiem nevajag ne tīklu, ne datubāzes serveri.
+117 testi. Tiem nevajag ne tīklu, ne datubāzes serveri.
 
 ## Dati un atruna
 
