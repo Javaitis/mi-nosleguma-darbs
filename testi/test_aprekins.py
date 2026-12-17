@@ -73,8 +73,8 @@ class Robezgadijumi(unittest.TestCase):
         self.assertIn("Metu konkurss", str(k.exception))
 
     def test_redakcijas_bridinajums(self):
-        self.assertIsNone(redakcijas_bridinajums(date(2026, 12, 31)))
-        self.assertIn("31.12.2026", redakcijas_bridinajums(date(2027, 1, 4)))
+        self.assertIsNone(redakcijas_bridinajums(date(2027, 12, 31)))
+        self.assertIn("31.12.2027", redakcijas_bridinajums(date(2028, 1, 4)))
 
 
 if __name__ == "__main__":

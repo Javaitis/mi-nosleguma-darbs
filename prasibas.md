@@ -14,7 +14,7 @@ Lēmumi pieņemti 15.12.2026., precizēti 16.12.2026. pēc noslēguma darba pras
 | L3 | Kā skaitīt "ne vēlāk kā N dienas pirms termiņa beigām" | **Termiņa datums − N** kalendāra dienas (18.12.2026. − 7 = 11.12.2026.) | Kalendāra dienām vienkārša atņemšana; darbdienām – N darbdienas atpakaļ no termiņa datuma |
 | L4 | Saīsināti termiņi, ja datos nav pazīmes | Saīsinātu termiņu steidzamības dēļ norāda **lietotājs** | Lapas formā atzīme "saīsināts termiņš" |
 | L5 | Kuri likumi un procedūras | **Tikai PIL**: atklāts konkurss, slēgts konkurss, konkursa procedūra ar sarunām | Noteikumu tabula 4. sadaļā; pārējiem iepirkumiem – iemesls, kāpēc termiņus nerēķina |
-| L6 | Likuma redakcija | **Tikai pašreizējā redakcija**; ja piedāvājumu termiņš ir pēc redakcijas beigu datuma, programma brīdina, ka noteikumi var būt mainījušies | Noteikumu tabulā lauks "spēkā līdz" |
+| L6 | Likuma redakcija | **Tikai pārbaudītās redakcijas** (17.12.2026. pārbaudīta arī redakcija līdz 31.12.2027., normas nemainās); ja piedāvājumu termiņš ir pēc redakcijas beigu datuma, programma brīdina, ka noteikumi var būt mainījušies | Noteikumu tabulā lauks "spēkā līdz" |
 
 ## 2. Precizētās prasības
 
@@ -54,7 +54,7 @@ Lēmumi pieņemti 15.12.2026., precizēti 16.12.2026. pēc noslēguma darba pras
 
 ## 4. Noteikumu tabula
 
-PIL normas no tēmas pieteikuma 5. sadaļas (redakcija 09.06.2026.–31.12.2026.).
+PIL normas no tēmas pieteikuma 5. sadaļas (redakcija 09.06.2026.–31.12.2026.; redakcijā 01.01.2027.–31.12.2027. 36. un 68. pants nemainās).
 
 | Procedūra datos | Sūdzība IUB par dokumentiem | Atbilde uz jautājumiem |
 |---|---|---|

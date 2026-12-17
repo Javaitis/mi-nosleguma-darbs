@@ -24,10 +24,12 @@ PARCELAMIE_UZ_PIRMDIENU = {(5, 4), (11, 18)}
 
 # Papildu brīvdienas: MK rīkojumos pārceltās darbdienas (brīvā diena) un
 # Vispārējo latviešu Dziesmu un Deju svētku noslēguma dienas.
-# Jāpapildina pēc autora pārbaudes. datums -> nosaukums
+# Pārbaudīts 17.12.2026.: 2027. gadā darbdienas nav pārceltas. 2026. gadā pārceltas
+# 02.01. un 22.06. (MK rīkojums Nr. 330), bet tas saista tikai valsts budžeta iestādes un
+# ietekmētu tikai termiņus līdz 11.07.2026., tāpēc nav ievadīts. datums -> nosaukums
 PAPILDU_BRIVDIENAS: dict[date, str] = {}
 
-# Sestdienas, kas ar MK rīkojumu noteiktas par darbdienām. Jāpapildina pēc pārbaudes.
+# Sestdienas, kas ar MK rīkojumu noteiktas par darbdienām (sk. iepriekšējo piezīmi).
 PARCELTAS_DARBDIENAS: set[date] = set()
 
 

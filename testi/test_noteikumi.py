@@ -34,7 +34,7 @@ class NoteikumuTabula(unittest.TestCase):
         self.assertEqual(saisinats.sudziba, parasts.sudziba)
 
     def test_redakcijas_beigas(self):
-        self.assertEqual(SPEKA_LIDZ, date(2026, 12, 31))
+        self.assertEqual(SPEKA_LIDZ, date(2027, 12, 31))
 
 
 class Neatbalstitie(unittest.TestCase):

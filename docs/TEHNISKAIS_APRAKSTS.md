@@ -183,8 +183,8 @@ Jaunai versijai augšupielādē failus un pārstartē lietotni. Ja mainījušies
 
 - **Dati neatjaunojas paši.** Ja pasūtītājs EIS pagarina termiņu, lapā tas jāizlabo ar roku.
 - **Tikai trīs procedūras un viens likums.** Pārējiem iepirkumiem lietotne pasaka, ka tos neatbalsta.
-- **Likuma redakcija.** Noteikumi pārbaudīti redakcijā, kas ir spēkā līdz 31.12.2026. Vēlākiem termiņiem ir brīdinājums.
-- **Pārceltās darbdienas.** Ministru kabineta pārceltās darbdienas `svetki.py` jāievada ar roku; pašlaik saraksts ir tukšs.
+- **Likuma redakcija.** Noteikumi pārbaudīti pašreizējā redakcijā un redakcijā, kas ir spēkā no 01.01.2027. līdz 31.12.2027. (36. un 68. panta teksts abās ir vienāds). Vēlākiem termiņiem ir brīdinājums.
+- **Pārceltās darbdienas.** Ministru kabineta pārceltās darbdienas `svetki.py` jāievada ar roku. Saraksts ir tukšs: 2027. gadā darbdienas nav pārceltas, bet 2026. gada pārcelšana (MK rīkojums Nr. 330) saista tikai valsts budžeta iestādes un uz termiņiem pēc 11.07.2026. neattiecas.
 - **Divposmu procedūras.** Ja iesniegums ir par atlases prasībām, jāskaita no pieteikumu termiņa, bet atvērtajos datos ir viens datums. Lapa par to brīdina.
 - **Daļas ar dažādiem termiņiem.** Aprēķinā ņem agrāko, un pievienojot par to ir paziņojums.
 - **Pieteikšanās pauze** katrā servera procesā tiek skaitīta atsevišķi, tāpēc var iestāties vēlāk nekā pēc piecām kļūdām. Vajag garu paroli.

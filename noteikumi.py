@@ -1,14 +1,15 @@
 """Publisko iepirkumu likuma (PIL) termiņu noteikumi kā dati (prasibas.md, 4. sadaļa).
 
 Avots: https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums,
-redakcija 09.06.2026.–31.12.2026. Mainoties likumam, jālabo tikai šis fails.
+redakcijas 09.06.2026.–31.12.2026. un 01.01.2027.–31.12.2027.: 36. un 68. panta teksts
+abās ir vienāds (salīdzināts 17.12.2026.). Mainoties likumam, jālabo tikai šis fails.
 """
 from dataclasses import dataclass
 from datetime import date
 
 PIL = "Publisko iepirkumu likums"
 PIL_SAITE = "https://likumi.lv/ta/id/287760-publisko-iepirkumu-likums"
-SPEKA_LIDZ = date(2026, 12, 31)  # L6: pēc šī datuma noteikumi var būt mainījušies
+SPEKA_LIDZ = date(2027, 12, 31)  # L6: pēc šī datuma noteikumi var būt mainījušies
 
 
 @dataclass(frozen=True)

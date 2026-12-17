@@ -80,9 +80,12 @@ class Lapa(ArLapu):
             with self.subTest(lapa):
                 self.assertIn(f'href="{adrese}" target="_blank" rel="noopener"', self.atvert(lapa))
 
-    def test_redakcijas_bridinajums_tikai_pec_31_12(self):
-        self.assertNotIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/1"))
-        self.assertIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/2"))
+    def test_redakcijas_bridinajums_tikai_pec_redakcijas_beigam(self):
+        with Sesija(self.dzinejs) as sesija:
+            sesija.add(iepirkums(5, iesniegsanas_datums=date(2028, 1, 14)))
+            sesija.commit()
+        self.assertNotIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/2"))
+        self.assertIn("Noteikumi pārbaudīti", self.atvert("/iepirkums/5"))
 
     def test_nav_atrasts(self):
         self.assertIn("999", self.atvert("/iepirkums/999", 404))
