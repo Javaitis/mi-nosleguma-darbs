@@ -128,6 +128,7 @@ Katrā solī bija viena un tā pati kārtība:
 
 ## Secinājumi
 
-- Testi pārbauda tikai to, kas tajos ierakstīts. Trūkstošos termiņus atrada īstie dati, bet neskaidro tekstu cilvēks, kas skatās lapu.
-- Riskantāko daļu ir vērts izmēģināt pirmo. Mazā izmēģinājuma lietotne parādīja, ka hostings un Claude sader, pirms bija ieguldīts darbs.
-- MI secinājumam par cēloni vajag pierādījumu. Ziņa par apturēto kontu izskatījās pārliecinoši, bet bija nepareiza.
+- Interesantākais man bija tas, ka Claude var papildināt pats: ar prasmēm, spraudņiem un, kā šajā darbā, ar savu MCP serveri. Tad tas atbild pēc maniem datiem, nevis no atmiņas.
+- Testi pārbauda tikai to, kas tajos ierakstīts. Trūkstošos termiņus atrada īstie dati, bet neskaidro tekstu pamanīju pats, skatoties lapu.
+- Riskantāko daļu ir vērts izmēģināt pirmo. Vispirms publicēju mazu izmēģinājumu un pārliecinājos, ka Claude tam var pieslēgties.
+- MI secinājumam vajag pierādījumu. MI apgalvoja, ka hostinga konts ir apturēts, bet cPanel viss strādāja.
