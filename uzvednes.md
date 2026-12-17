@@ -129,6 +129,7 @@ Katrā solī bija viena un tā pati kārtība:
 ## Secinājumi
 
 - Interesantākais man bija tas, ka Claude var papildināt pats: ar prasmēm, spraudņiem un, kā šajā darbā, ar savu MCP serveri. Tad tas atbild pēc maniem datiem, nevis no atmiņas.
+- MCP serveri varētu piedāvāt arī kā maksas pakalpojumu: klients to pievieno savam Claude, bet dati, aprēķini un piekļuves kontrole paliek manā serverī. Šai lietotnei tam vēl trūkst klientu kontu, pieteikšanās konektoram un automātiskas datu atjaunošanas no EIS.
 - Testi pārbauda tikai to, kas tajos ierakstīts. Trūkstošos termiņus atrada īstie dati, bet neskaidro tekstu pamanīju pats, skatoties lapu.
 - Riskantāko daļu ir vērts izmēģināt pirmo. Vispirms publicēju mazu izmēģinājumu un pārliecinājos, ka Claude tam var pieslēgties.
 - MI secinājumam vajag pierādījumu. MI apgalvoja, ka hostinga konts ir apturēts, bet cPanel viss strādāja.
